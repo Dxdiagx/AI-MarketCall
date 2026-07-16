@@ -1,0 +1,42 @@
+{
+  "name": "MarketMind AI",
+  "short_name": "MarketMind",
+  "description": "Türkiye'nin en gelişmiş AI destekli e-ticaret ürün analiz platformu",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0f172a",
+  "background_color": "#0f172a",
+  "lang": "tr",
+  "categories": ["business", "finance", "shopping"],
+  "icons": [
+    {
+      "src": "/pwa-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "Ürün Ara",
+      "short_name": "Ara",
+      "url": "/search",
+      "icons": [{ "src": "/pwa-icon.svg", "sizes": "any" }]
+    },
+    {
+      "name": "Tüm Analizler",
+      "short_name": "Analizler",
+      "url": "/analyses",
+      "icons": [{ "src": "/pwa-icon.svg", "sizes": "any" }]
+    }
+  ]
+}

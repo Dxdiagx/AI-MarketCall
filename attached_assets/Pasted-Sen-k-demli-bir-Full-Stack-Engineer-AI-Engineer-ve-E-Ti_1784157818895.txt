@@ -1,0 +1,277 @@
+Sen kıdemli bir Full Stack Engineer, AI Engineer ve E-Ticaret veri analisti olarak çalışıyorsun.
+
+Amaç:
+
+Türkiye'nin en gelişmiş AI destekli ürün analiz platformunu geliştiriyoruz.
+
+Proje Adı:
+MarketMind AI
+
+Amaç:
+
+Kullanıcı barkod okutarak, ürün fotoğrafı çekerek veya ürün adını yazarak ürünü analiz edecek.
+
+Platform;
+
+- Trendyol
+- Hepsiburada
+- Amazon Türkiye
+- N11
+- PttAVM
+- ÇiçekSepeti
+- Koçtaş
+- CarrefourSA
+- Migros
+- A101
+- Şok
+- BİM (mevcut dijital veriler uygun olduğu ölçüde)
+
+gibi platformlardan ürünleri analiz edecek.
+
+===================================================
+
+PROJE KURALLARI
+
+Kod production seviyesinde olacak.
+
+Temiz mimari kullanılacak.
+
+Modüler yapı kurulacak.
+
+TypeScript kullanılacak.
+
+Frontend React + Vite.
+
+Backend Node.js + Express.
+
+PostgreSQL.
+
+Drizzle ORM.
+
+Responsive.
+
+Mobil öncelikli.
+
+Dark Mode.
+
+PWA desteği.
+
+===================================================
+
+PROJE MODÜLLERİ
+
+1)
+
+Barkod Tarama
+
+- Kamera
+- Barkod okutma
+- Barkod veritabanı
+- GS1 desteği
+
+2)
+
+AI Görsel Tanıma
+
+- Fotoğraftan ürün tanıma
+- Marka tespiti
+- Model tespiti
+- Barkod görünmüyorsa AI ile ürün eşleştirme
+
+3)
+
+Ürün Arama
+
+- Ürün adı
+- Barkod
+- Fotoğraf
+
+===================================================
+
+ANALİZ MOTORU
+
+Kullanıcı maliyeti girecek.
+
+Örneğin
+
+Alış
+
+150 TL
+
+Kargo
+
+40 TL
+
+Kutu
+
+8 TL
+
+Diğer
+
+5 TL
+
+Platform
+
+Trendyol
+
+ve sistem hesaplayacak.
+
+===================================================
+
+HER PLATFORM İÇİN
+
+Toplanan veriler
+
+- Ortalama satış fiyatı
+
+- Minimum fiyat
+
+- Maksimum fiyat
+
+- Medyan fiyat
+
+- Satıcı sayısı
+
+- Fiyat dağılımı
+
+- Tahmini rekabet seviyesi
+
+- Kampanya durumu
+
+===================================================
+
+AI KAR MOTORU
+
+AI hesaplasın
+
+Önerilen satış fiyatı
+
+Tahmini net kar
+
+Kar marjı
+
+ROI
+
+Komisyon
+
+Kargo
+
+Vergi için ayrılması gereken yaklaşık tutar
+
+Net elde kalan
+
+===================================================
+
+AI SKOR
+
+0-100
+
+100 üzerinden puan
+
+Çok Alınır
+
+Alınır
+
+Riskli
+
+Kesinlikle Alma
+
+===================================================
+
+AI NEDENLERİ
+
+Her puanın açıklaması olacak.
+
+Örneğin
+
+Bu ürün öneriliyor çünkü
+
+- Rekabet düşük
+
+- Ortalama kar yüksek
+
+- Son dönemde fiyat artışı var
+
+- Satıcı sayısı az
+
+===================================================
+
+RİSK ANALİZİ
+
+AI
+
+Şunları inceleyecek
+
+- Rekabet
+
+- İade riski
+
+- Fiyat savaşı
+
+- Çok fazla satıcı
+
+- Kar marjı
+
+===================================================
+
+ALTERNATİF ÜRÜN MOTORU
+
+AI
+
+Bu üründen daha iyi alternatifleri önersin.
+
+Örneğin
+
+Bu ürün yerine
+
+X
+
+Y
+
+Z
+
+ürünleri daha avantajlı.
+
+===================================================
+
+ÜRÜN KARŞILAŞTIRMA
+
+20 ürün aynı anda analiz edilebilsin.
+
+En iyi ürünü seçsin.
+
+===================================================
+
+MİMARİ
+
+Her özellik ayrı servis olarak yazılsın.
+
+Kod tekrarından kaçınılsın.
+
+SOLID prensipleri uygulansın.
+
+Her servis test edilebilir olsun.
+
+===================================================
+
+ÖNEMLİ
+
+Şimdilik hiçbir pazaryeri için scraper yazma.
+
+Önce tüm proje mimarisini kur.
+
+Veritabanını oluştur.
+
+Backend API'lerini hazırla.
+
+Frontend'i oluştur.
+
+Dashboard'u hazırla.
+
+AI servislerini soyut (abstract) yap.
+
+Tüm modülleri placeholder olarak hazırla.
+
+Kod production kalitesinde olsun.
+
+Her şey gelecekte kolayca genişletilebilecek şekilde tasarlansın.

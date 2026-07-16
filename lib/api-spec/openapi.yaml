@@ -3,13 +3,24 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: MarketMind AI - E-commerce product analysis platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: products
+    description: Product search and management
+  - name: platforms
+    description: Marketplace platform data
+  - name: analyses
+    description: Product cost analysis and AI scoring
+  - name: comparisons
+    description: Multi-product comparison
+  - name: dashboard
+    description: Dashboard summary and stats
+
 paths:
   /healthz:
     get:
@@ -24,6 +35,371 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /platforms:
+    get:
+      operationId: listPlatforms
+      tags: [platforms]
+      summary: List all supported marketplaces
+      responses:
+        "200":
+          description: List of platforms
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Platform"
+
+  /products/search:
+    post:
+      operationId: searchProducts
+      tags: [products]
+      summary: Search products by name, barcode or image description
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductSearchInput"
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /products:
+    post:
+      operationId: createProduct
+      tags: [products]
+      summary: Create a new product in the database
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductInput"
+      responses:
+        "201":
+          description: Product created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    get:
+      operationId: listProducts
+      tags: [products]
+      summary: List saved products
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+          description: Filter by name or barcode
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Product list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductList"
+
+  /products/{productId}:
+    get:
+      operationId: getProduct
+      tags: [products]
+      summary: Get product details
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Product detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /products/{productId}/platform-prices:
+    get:
+      operationId: getProductPlatformPrices
+      tags: [products]
+      summary: Get price data across all platforms for a product
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Platform price data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PlatformPrice"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /analyses:
+    get:
+      operationId: listAnalyses
+      tags: [analyses]
+      summary: List all analyses
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Analysis list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisList"
+
+    post:
+      operationId: createAnalysis
+      tags: [analyses]
+      summary: Create a new product analysis with cost inputs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalysisInput"
+      responses:
+        "201":
+          description: Analysis created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analysis"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /analyses/recent:
+    get:
+      operationId: getRecentAnalyses
+      tags: [analyses]
+      summary: Get recently created analyses with their AI scores
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: Recent analyses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AnalysisSummary"
+
+  /analyses/{analysisId}:
+    get:
+      operationId: getAnalysis
+      tags: [analyses]
+      summary: Get a full analysis with AI score, profit engine results and risks
+      parameters:
+        - name: analysisId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Analysis detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    delete:
+      operationId: deleteAnalysis
+      tags: [analyses]
+      summary: Delete an analysis
+      parameters:
+        - name: analysisId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /analyses/{analysisId}/alternatives:
+    get:
+      operationId: getAnalysisAlternatives
+      tags: [analyses]
+      summary: Get AI-recommended alternative products for an analysis
+      parameters:
+        - name: analysisId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Alternative products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AlternativeProduct"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /comparisons:
+    get:
+      operationId: listComparisons
+      tags: [comparisons]
+      summary: List all comparison sessions
+      responses:
+        "200":
+          description: Comparison list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Comparison"
+
+    post:
+      operationId: createComparison
+      tags: [comparisons]
+      summary: Create a multi-product comparison (up to 20 analyses)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ComparisonInput"
+      responses:
+        "201":
+          description: Comparison created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comparison"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /comparisons/{comparisonId}:
+    get:
+      operationId: getComparison
+      tags: [comparisons]
+      summary: Get comparison details with ranked results
+      parameters:
+        - name: comparisonId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Comparison detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComparisonDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /dashboard:
+    get:
+      operationId: getDashboard
+      tags: [dashboard]
+      summary: Get dashboard summary stats and quick insights
+      responses:
+        "200":
+          description: Dashboard data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +410,560 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    Platform:
+      type: object
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        name:
+          type: string
+        logoUrl:
+          type: ["string", "null"]
+        commissionRate:
+          type: number
+          description: Default commission rate as percentage (e.g. 12.5)
+        isActive:
+          type: boolean
+      required:
+        - id
+        - slug
+        - name
+        - commissionRate
+        - isActive
+
+    Product:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        barcode:
+          type: ["string", "null"]
+        brand:
+          type: ["string", "null"]
+        model:
+          type: ["string", "null"]
+        category:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - createdAt
+
+    ProductList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Product"
+        total:
+          type: integer
+      required:
+        - items
+        - total
+
+    ProductInput:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Product name
+        barcode:
+          type: ["string", "null"]
+          description: EAN/UPC barcode
+        brand:
+          type: ["string", "null"]
+        model:
+          type: ["string", "null"]
+        category:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+      required:
+        - name
+
+    ProductSearchInput:
+      type: object
+      properties:
+        query:
+          type: ["string", "null"]
+          description: Product name or keyword
+        barcode:
+          type: ["string", "null"]
+          description: EAN/UPC barcode
+        imageDescription:
+          type: ["string", "null"]
+          description: AI-extracted image description for visual search
+      description: At least one of query, barcode, or imageDescription is required
+
+    PlatformPrice:
+      type: object
+      properties:
+        platformId:
+          type: integer
+        platformName:
+          type: string
+        platformSlug:
+          type: string
+        avgPrice:
+          type: number
+        minPrice:
+          type: number
+        maxPrice:
+          type: number
+        medianPrice:
+          type: number
+        sellerCount:
+          type: integer
+        competitionLevel:
+          type: string
+          enum: [low, medium, high, very_high]
+        hasCampaign:
+          type: boolean
+        priceDistribution:
+          type: array
+          items:
+            $ref: "#/components/schemas/PriceRange"
+        dataSource:
+          type: string
+          enum: [live, cached, mock]
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - platformId
+        - platformName
+        - platformSlug
+        - avgPrice
+        - minPrice
+        - maxPrice
+        - medianPrice
+        - sellerCount
+        - competitionLevel
+        - hasCampaign
+        - priceDistribution
+        - dataSource
+        - updatedAt
+
+    PriceRange:
+      type: object
+      properties:
+        rangeLabel:
+          type: string
+        minPrice:
+          type: number
+        maxPrice:
+          type: number
+        sellerCount:
+          type: integer
+      required:
+        - rangeLabel
+        - minPrice
+        - maxPrice
+        - sellerCount
+
+    CostDetail:
+      type: object
+      properties:
+        purchasePrice:
+          type: number
+          description: Purchase/buy price in TRY
+        shippingCost:
+          type: number
+          description: Shipping cost in TRY
+        packagingCost:
+          type: number
+          description: Packaging/box cost in TRY
+        otherCosts:
+          type: number
+          description: Other miscellaneous costs in TRY
+        targetPlatformId:
+          type: integer
+          description: Platform to sell on
+      required:
+        - purchasePrice
+        - shippingCost
+        - packagingCost
+        - otherCosts
+        - targetPlatformId
+
+    ProfitResult:
+      type: object
+      properties:
+        suggestedSellingPrice:
+          type: number
+        estimatedNetProfit:
+          type: number
+        profitMarginPercent:
+          type: number
+        roi:
+          type: number
+        platformCommission:
+          type: number
+        shippingFee:
+          type: number
+        taxReserve:
+          type: number
+        netEarnings:
+          type: number
+        totalCost:
+          type: number
+      required:
+        - suggestedSellingPrice
+        - estimatedNetProfit
+        - profitMarginPercent
+        - roi
+        - platformCommission
+        - shippingFee
+        - taxReserve
+        - netEarnings
+        - totalCost
+
+    AIScoreResult:
+      type: object
+      properties:
+        score:
+          type: integer
+          minimum: 0
+          maximum: 100
+        verdict:
+          type: string
+          enum: [very_recommended, recommended, risky, do_not_buy]
+        verdictLabel:
+          type: string
+        reasons:
+          type: array
+          items:
+            type: string
+        confidence:
+          type: number
+      required:
+        - score
+        - verdict
+        - verdictLabel
+        - reasons
+        - confidence
+
+    RiskFactor:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [competition, return_risk, price_war, too_many_sellers, low_margin, high_margin, market_growth, stable_prices]
+        label:
+          type: string
+        severity:
+          type: string
+          enum: [low, medium, high]
+        description:
+          type: string
+      required:
+        - type
+        - label
+        - severity
+        - description
+
+    AlternativeProduct:
+      type: object
+      properties:
+        productId:
+          type: ["integer", "null"]
+        name:
+          type: string
+        brand:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        avgMarketPrice:
+          type: number
+        estimatedMargin:
+          type: number
+        aiScore:
+          type: integer
+        reason:
+          type: string
+      required:
+        - name
+        - avgMarketPrice
+        - estimatedMargin
+        - aiScore
+        - reason
+
+    Analysis:
+      type: object
+      properties:
+        id:
+          type: integer
+        productId:
+          type: integer
+        productName:
+          type: string
+        targetPlatformId:
+          type: integer
+        targetPlatformName:
+          type: string
+        costs:
+          $ref: "#/components/schemas/CostDetail"
+        profitResult:
+          $ref: "#/components/schemas/ProfitResult"
+        aiScore:
+          $ref: "#/components/schemas/AIScoreResult"
+        risks:
+          type: array
+          items:
+            $ref: "#/components/schemas/RiskFactor"
+        status:
+          type: string
+          enum: [pending, completed, failed]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - productId
+        - productName
+        - targetPlatformId
+        - targetPlatformName
+        - costs
+        - status
+        - createdAt
+
+    AnalysisDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        productId:
+          type: integer
+        productName:
+          type: string
+        product:
+          $ref: "#/components/schemas/Product"
+        targetPlatformId:
+          type: integer
+        targetPlatformName:
+          type: string
+        costs:
+          $ref: "#/components/schemas/CostDetail"
+        profitResult:
+          $ref: "#/components/schemas/ProfitResult"
+        aiScore:
+          $ref: "#/components/schemas/AIScoreResult"
+        risks:
+          type: array
+          items:
+            $ref: "#/components/schemas/RiskFactor"
+        platformPrices:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlatformPrice"
+        status:
+          type: string
+          enum: [pending, completed, failed]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - productId
+        - productName
+        - targetPlatformId
+        - targetPlatformName
+        - costs
+        - status
+        - createdAt
+
+    AnalysisSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        productName:
+          type: string
+        productImageUrl:
+          type: ["string", "null"]
+        targetPlatformName:
+          type: string
+        aiScore:
+          type: ["integer", "null"]
+        verdict:
+          type: ["string", "null"]
+        profitMarginPercent:
+          type: ["number", "null"]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - productName
+        - targetPlatformName
+        - createdAt
+
+    AnalysisList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnalysisSummary"
+        total:
+          type: integer
+      required:
+        - items
+        - total
+
+    AnalysisInput:
+      type: object
+      properties:
+        productId:
+          type: integer
+        purchasePrice:
+          type: number
+        shippingCost:
+          type: number
+        packagingCost:
+          type: number
+        otherCosts:
+          type: number
+        targetPlatformId:
+          type: integer
+      required:
+        - productId
+        - purchasePrice
+        - shippingCost
+        - packagingCost
+        - otherCosts
+        - targetPlatformId
+
+    Comparison:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: ["string", "null"]
+        analysisCount:
+          type: integer
+        winnerId:
+          type: ["integer", "null"]
+          description: Analysis ID of the winner
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - analysisCount
+        - createdAt
+
+    ComparisonDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: ["string", "null"]
+        analyses:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnalysisSummary"
+        winnerId:
+          type: ["integer", "null"]
+        rankedIds:
+          type: array
+          items:
+            type: integer
+          description: Analysis IDs sorted from best to worst
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - analyses
+        - rankedIds
+        - createdAt
+
+    ComparisonInput:
+      type: object
+      properties:
+        analysisIds:
+          type: array
+          items:
+            type: integer
+          minItems: 2
+          maxItems: 20
+        title:
+          type: ["string", "null"]
+      required:
+        - analysisIds
+
+    DashboardStats:
+      type: object
+      properties:
+        totalAnalyses:
+          type: integer
+        totalProducts:
+          type: integer
+        totalComparisons:
+          type: integer
+        avgAiScore:
+          type: ["number", "null"]
+        recommendedCount:
+          type: integer
+        riskyCount:
+          type: integer
+        topPlatform:
+          type: ["string", "null"]
+        recentAnalyses:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnalysisSummary"
+        scoreDistribution:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScoreBucket"
+      required:
+        - totalAnalyses
+        - totalProducts
+        - totalComparisons
+        - recommendedCount
+        - riskyCount
+        - recentAnalyses
+        - scoreDistribution
+
+    ScoreBucket:
+      type: object
+      properties:
+        label:
+          type: string
+        count:
+          type: integer
+        minScore:
+          type: integer
+        maxScore:
+          type: integer
+      required:
+        - label
+        - count
+        - minScore
+        - maxScore
