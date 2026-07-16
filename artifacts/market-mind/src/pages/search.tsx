@@ -6,10 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { BarcodeScanner } from "@/components/barcode-scanner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, ScanBarcode, ImagePlus, Loader2, ArrowRight, Package, AlertCircle, PlusCircle, Camera, FolderOpen, Images } from "lucide-react";
+import { Search, ScanBarcode, ImagePlus, Loader2, ArrowRight, Package, AlertCircle, PlusCircle } from "lucide-react";
 import { BrowserMultiFormatReader } from "@zxing/browser";
 import type { Product } from "@workspace/api-client-react";
 
@@ -67,7 +66,6 @@ export default function SearchPage() {
   const [imageLoading, setImageLoading] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
-  const [imageSheetOpen, setImageSheetOpen] = useState(false);
   const [newProduct, setNewProduct] = useState<NewProductForm>({
     name: "",
     brand: "",
@@ -76,10 +74,8 @@ export default function SearchPage() {
     category: "",
     description: "",
   });
-  // Kamera için — capture="environment" direkt kamerayı açar
-  const cameraInputRef = useRef<HTMLInputElement>(null);
-  // Galeri / dosya için — capture olmadan tarayıcı seçici açılır
-  const galleryInputRef = useRef<HTMLInputElement>(null);
+  // Tek input, capture yok — iOS/Android kendi doğal seçicisini (galeri/kamera/dosya) açar
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const searchMut = useSearchProducts();
   const createMut = useCreateProduct();
 
@@ -162,18 +158,9 @@ export default function SearchPage() {
         onScan={handleBarcodeScan}
       />
 
-      {/* Kamera — capture="environment" direkt kamerayı açar */}
+      {/* Tek gizli input — capture yok, iOS/Android kendi seçicisini gösterir */}
       <input
-        ref={cameraInputRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        className="hidden"
-        onChange={handleImageFile}
-      />
-      {/* Galeri / Dosya — capture olmadan sistem seçicisi açılır */}
-      <input
-        ref={galleryInputRef}
+        ref={fileInputRef}
         type="file"
         accept="image/*"
         className="hidden"
@@ -285,77 +272,6 @@ export default function SearchPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Görsel kaynağı seçim paneli */}
-      <Sheet open={imageSheetOpen} onOpenChange={setImageSheetOpen}>
-        <SheetContent side="bottom" className="rounded-t-2xl pb-10 bg-card border-primary/20">
-          <SheetHeader className="mb-4">
-            <SheetTitle className="text-center text-base">Görsel Kaynağı Seçin</SheetTitle>
-          </SheetHeader>
-          <div className="flex flex-col gap-3 max-w-sm mx-auto">
-            <Button
-              variant="outline"
-              size="lg"
-              className="h-14 justify-start gap-4 border-border/60 hover:border-primary/50 hover:bg-primary/5 text-base font-medium"
-              onClick={() => {
-                setImageSheetOpen(false);
-                setTimeout(() => cameraInputRef.current?.click(), 100);
-              }}
-            >
-              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                <Camera className="h-5 w-5 text-primary" />
-              </div>
-              <div className="text-left">
-                <div className="font-semibold">Kameradan Çek</div>
-                <div className="text-xs text-muted-foreground font-normal">Ürünü canlı çek ve barkodu oku</div>
-              </div>
-            </Button>
-
-            <Button
-              variant="outline"
-              size="lg"
-              className="h-14 justify-start gap-4 border-border/60 hover:border-primary/50 hover:bg-primary/5 text-base font-medium"
-              onClick={() => {
-                setImageSheetOpen(false);
-                setTimeout(() => galleryInputRef.current?.click(), 100);
-              }}
-            >
-              <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center shrink-0">
-                <Images className="h-5 w-5 text-blue-400" />
-              </div>
-              <div className="text-left">
-                <div className="font-semibold">Galeriden Seç</div>
-                <div className="text-xs text-muted-foreground font-normal">Telefon galerisinden fotoğraf seç</div>
-              </div>
-            </Button>
-
-            <Button
-              variant="outline"
-              size="lg"
-              className="h-14 justify-start gap-4 border-border/60 hover:border-primary/50 hover:bg-primary/5 text-base font-medium"
-              onClick={() => {
-                setImageSheetOpen(false);
-                setTimeout(() => galleryInputRef.current?.click(), 100);
-              }}
-            >
-              <div className="w-10 h-10 rounded-full bg-emerald-500/10 flex items-center justify-center shrink-0">
-                <FolderOpen className="h-5 w-5 text-emerald-400" />
-              </div>
-              <div className="text-left">
-                <div className="font-semibold">Dosyadan Ekle</div>
-                <div className="text-xs text-muted-foreground font-normal">Depodan görsel dosyası seç</div>
-              </div>
-            </Button>
-
-            <Button
-              variant="ghost"
-              className="text-muted-foreground mt-1"
-              onClick={() => setImageSheetOpen(false)}
-            >
-              İptal
-            </Button>
-          </div>
-        </SheetContent>
-      </Sheet>
 
       <div className="text-center space-y-3 py-6 md:py-8">
         <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-primary">Ürün Arama</h1>
@@ -395,7 +311,7 @@ export default function SearchPage() {
           <Button
             variant="outline"
             className="h-16 flex-col gap-1.5 border-dashed border-2 hover:border-primary/60 hover:bg-primary/5 text-sm font-medium"
-            onClick={() => setImageSheetOpen(true)}
+            onClick={() => fileInputRef.current?.click()}
             disabled={imageLoading}
           >
             {imageLoading ? (
