@@ -337,7 +337,7 @@ function PriceSimulator({
         )}
 
         <p className="text-[10px] text-muted-foreground text-center">
-          Trendyol %{COMMISSION} komisyon + KDV %{TAX * 100} + {SHIPPING}₺ kargo dahil
+          Varsayılan %{COMMISSION} komisyon + KDV %{TAX * 100} + {SHIPPING}₺ kargo dahil
         </p>
       </CardContent>
     </Card>
@@ -563,7 +563,6 @@ function FullResultPanel({
             <CardContent className="p-4 text-center">
               <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">En Düşük</p>
               <p className="text-xl font-bold text-emerald-400 font-mono mt-1">{fmt(marketAnalysis.globalMin)}₺</p>
-              <p className="text-[10px] text-muted-foreground">piyasa fiyatı</p>
             </CardContent>
           </Card>
           <Card className="bg-card/40">
@@ -577,7 +576,6 @@ function FullResultPanel({
             <CardContent className="p-4 text-center">
               <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">Tahmini Alış</p>
               <p className="text-xl font-bold text-foreground font-mono mt-1">{fmt(marketAnalysis.estimatedPurchasePrice)}₺</p>
-              <p className="text-[10px] text-muted-foreground">tedarik fiyatı</p>
             </CardContent>
           </Card>
           <Card className={cn(
