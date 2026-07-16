@@ -62,11 +62,10 @@ export function OnboardingModal() {
 
   useEffect(() => {
     const done = localStorage.getItem(STORAGE_KEY);
-    if (!done) {
-      // Small delay so the app loads first
-      const t = setTimeout(() => setOpen(true), 800);
-      return () => clearTimeout(t);
-    }
+    if (done) return;
+    // Small delay so the app loads first
+    const t = setTimeout(() => setOpen(true), 800);
+    return () => clearTimeout(t);
   }, []);
 
   const finish = (goTo?: string) => {

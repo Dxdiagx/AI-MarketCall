@@ -43,16 +43,17 @@ export default function ProductsList() {
         </div>
       </div>
 
-      <Card className="bg-card/50 backdrop-blur border-primary/10 overflow-hidden">
+      <Card className="bg-card/50 backdrop-blur border-primary/10">
+        <div className="overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow className="border-border/50 hover:bg-transparent">
-              <TableHead className="w-[60px]"></TableHead>
+              <TableHead className="w-[48px]"></TableHead>
               <TableHead>Ürün Adı</TableHead>
-              <TableHead>Marka</TableHead>
-              <TableHead>Barkod</TableHead>
-              <TableHead>Kategori</TableHead>
-              <TableHead className="text-right">Eklenme</TableHead>
+              <TableHead className="hidden sm:table-cell">Marka</TableHead>
+              <TableHead className="hidden md:table-cell">Barkod</TableHead>
+              <TableHead className="hidden md:table-cell">Kategori</TableHead>
+              <TableHead className="text-right hidden sm:table-cell">Eklenme</TableHead>
               <TableHead className="w-[50px]"></TableHead>
             </TableRow>
           </TableHeader>
@@ -113,6 +114,7 @@ export default function ProductsList() {
             )}
           </TableBody>
         </Table>
+        </div>
         
         {data && data.total > limit && (
           <div className="flex items-center justify-between p-4 border-t border-border/50 bg-background/50">

@@ -229,7 +229,7 @@ export default function AnalysisDetail() {
                 {profitResult && (
                   <div className="text-right">
                     <div className="text-xs text-muted-foreground uppercase tracking-wider font-bold mb-1">Önerilen Satış Fiyatı</div>
-                    <div className="text-3xl font-mono font-bold text-foreground">₺{profitResult.suggestedSellingPrice.toFixed(2)}</div>
+                    <div className="text-xl md:text-3xl font-mono font-bold text-foreground">₺{profitResult.suggestedSellingPrice.toFixed(2)}</div>
                   </div>
                 )}
               </div>
@@ -355,34 +355,37 @@ export default function AnalysisDetail() {
             </CardHeader>
             <CardContent className="p-0">
               {platformPrices && platformPrices.length > 0 ? (
+                <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-background/50 hover:bg-background/50 border-border/50">
                       <TableHead>Pazaryeri</TableHead>
-                      <TableHead className="text-right">Satıcı</TableHead>
-                      <TableHead className="text-right">Min Fiyat</TableHead>
-                      <TableHead className="text-right">Ort Fiyat</TableHead>
-                      <TableHead className="text-right">Max Fiyat</TableHead>
+                      <TableHead className="text-right hidden sm:table-cell">Satıcı</TableHead>
+                      <TableHead className="text-right">Min</TableHead>
+                      <TableHead className="text-right">Ort</TableHead>
+                      <TableHead className="text-right hidden sm:table-cell">Max</TableHead>
                       <TableHead className="text-right">Rekabet</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {platformPrices.map((pp, i) => (
                       <TableRow key={i} className={cn("border-border/50", pp.platformId === analysis.targetPlatformId ? "bg-primary/5 hover:bg-primary/10" : "")}>
-                        <TableCell className="font-medium flex items-center gap-2">
-                          <PlatformIcon name={pp.platformName} className="h-4 w-4" />
-                          {pp.platformName}
-                          {pp.platformId === analysis.targetPlatformId && (
-                            <Badge variant="outline" className="ml-2 text-[8px] h-4 bg-primary/20 text-primary border-transparent px-1">HEDEF</Badge>
-                          )}
+                        <TableCell className="font-medium">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <PlatformIcon name={pp.platformName} className="h-4 w-4 shrink-0" />
+                            <span className="truncate">{pp.platformName}</span>
+                            {pp.platformId === analysis.targetPlatformId && (
+                              <Badge variant="outline" className="shrink-0 text-[8px] h-4 bg-primary/20 text-primary border-transparent px-1">HEDEF</Badge>
+                            )}
+                          </div>
                         </TableCell>
-                        <TableCell className="text-right font-mono text-muted-foreground">{pp.sellerCount}</TableCell>
-                        <TableCell className="text-right font-mono text-emerald-400 font-medium">₺{pp.minPrice.toFixed(2)}</TableCell>
-                        <TableCell className="text-right font-mono text-foreground font-medium">₺{pp.avgPrice.toFixed(2)}</TableCell>
-                        <TableCell className="text-right font-mono text-muted-foreground">₺{pp.maxPrice.toFixed(2)}</TableCell>
+                        <TableCell className="text-right font-mono text-muted-foreground hidden sm:table-cell">{pp.sellerCount}</TableCell>
+                        <TableCell className="text-right font-mono text-emerald-400 font-medium text-xs">₺{pp.minPrice.toFixed(0)}</TableCell>
+                        <TableCell className="text-right font-mono text-foreground font-medium text-xs">₺{pp.avgPrice.toFixed(0)}</TableCell>
+                        <TableCell className="text-right font-mono text-muted-foreground text-xs hidden sm:table-cell">₺{pp.maxPrice.toFixed(0)}</TableCell>
                         <TableCell className="text-right">
                           <Badge variant="outline" className={cn(
-                            "text-[10px] uppercase border-transparent font-bold",
+                            "text-[9px] uppercase border-transparent font-bold",
                             pp.competitionLevel === 'very_high' ? 'bg-red-500/20 text-red-400' :
                             pp.competitionLevel === 'high' ? 'bg-orange-500/20 text-orange-400' :
                             pp.competitionLevel === 'medium' ? 'bg-yellow-500/20 text-yellow-400' :
@@ -395,6 +398,7 @@ export default function AnalysisDetail() {
                     ))}
                   </TableBody>
                 </Table>
+                </div>
               ) : (
                 <div className="p-8 text-center text-muted-foreground">Bu ürün için henüz pazar verisi bulunmuyor.</div>
               )}

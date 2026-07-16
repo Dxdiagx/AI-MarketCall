@@ -219,7 +219,7 @@ export default function BulkPage() {
           onDrop={handleDrop}
           onClick={() => fileRef.current?.click()}
           className={cn(
-            "border-2 border-dashed rounded-xl p-16 text-center cursor-pointer transition-all",
+            "border-2 border-dashed rounded-xl p-8 md:p-16 text-center cursor-pointer transition-all",
             dragOver
               ? "border-primary bg-primary/10 scale-[1.01]"
               : "border-primary/20 hover:border-primary/50 hover:bg-primary/5"
@@ -336,7 +336,7 @@ export default function BulkPage() {
       {results && (
         <div className="space-y-4">
           {/* Summary */}
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-3 gap-2 sm:gap-4">
             <Card className="bg-emerald-500/5 border-emerald-500/20">
               <CardContent className="p-4 text-center">
                 <CheckCircle2 className="h-6 w-6 text-emerald-400 mx-auto mb-1" />

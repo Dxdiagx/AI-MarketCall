@@ -64,16 +64,17 @@ export default function AnalysesList() {
         </div>
       </div>
 
-      <Card className="bg-card/50 backdrop-blur border-primary/10 overflow-hidden">
+      <Card className="bg-card/50 backdrop-blur border-primary/10">
+        <div className="overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow className="border-border/50 hover:bg-transparent">
-              <TableHead className="w-[80px]">Skor</TableHead>
+              <TableHead className="w-[56px]">Skor</TableHead>
               <TableHead>Ürün</TableHead>
-              <TableHead>Platform</TableHead>
+              <TableHead className="hidden sm:table-cell">Platform</TableHead>
               <TableHead>Karar</TableHead>
-              <TableHead className="text-right">Marj</TableHead>
-              <TableHead className="w-[150px] text-right">Tarih</TableHead>
+              <TableHead className="text-right hidden sm:table-cell">Marj</TableHead>
+              <TableHead className="w-[120px] text-right hidden md:table-cell">Tarih</TableHead>
               <TableHead className="w-[50px]"></TableHead>
             </TableRow>
           </TableHeader>
@@ -144,6 +145,7 @@ export default function AnalysesList() {
             )}
           </TableBody>
         </Table>
+        </div>
         
         {data && data.total > limit && (
           <div className="flex items-center justify-between p-4 border-t border-border/50 bg-background/50">

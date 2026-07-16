@@ -42,8 +42,8 @@ export default function Dashboard() {
     <div className="space-y-6 animate-in fade-in duration-500">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-primary">Komuta Merkezi</h1>
-          <p className="text-muted-foreground mt-1">Gerçek zamanlı pazar istihbarat özeti</p>
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-primary">Komuta Merkezi</h1>
+          <p className="text-muted-foreground mt-1 text-sm">Gerçek zamanlı pazar istihbarat özeti</p>
         </div>
       </div>
 
@@ -54,7 +54,7 @@ export default function Dashboard() {
             <LayoutDashboard className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-mono font-bold">{dashboard.totalAnalyses}</div>
+            <div className="text-2xl md:text-3xl font-mono font-bold">{dashboard.totalAnalyses}</div>
             <p className="text-xs text-muted-foreground mt-1">Değerlendirilen ürün</p>
           </CardContent>
         </Card>
@@ -65,7 +65,7 @@ export default function Dashboard() {
             <TrendingUp className="h-4 w-4 text-emerald-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-mono font-bold text-emerald-400">{dashboard.recommendedCount}</div>
+            <div className="text-2xl md:text-3xl font-mono font-bold text-emerald-400">{dashboard.recommendedCount}</div>
             <p className="text-xs text-muted-foreground mt-1">Onaylı ürünler</p>
           </CardContent>
         </Card>
@@ -76,7 +76,7 @@ export default function Dashboard() {
             <AlertTriangle className="h-4 w-4 text-orange-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-mono font-bold text-orange-400">{dashboard.riskyCount}</div>
+            <div className="text-2xl md:text-3xl font-mono font-bold text-orange-400">{dashboard.riskyCount}</div>
             <p className="text-xs text-muted-foreground mt-1">Yüksek tehlike uyarısı</p>
           </CardContent>
         </Card>
@@ -87,7 +87,7 @@ export default function Dashboard() {
             <Scale className="h-4 w-4 text-blue-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-mono font-bold">{dashboard.totalComparisons}</div>
+            <div className="text-2xl md:text-3xl font-mono font-bold">{dashboard.totalComparisons}</div>
             <p className="text-xs text-muted-foreground mt-1">Aktif karşılaştırma</p>
           </CardContent>
         </Card>

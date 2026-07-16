@@ -52,7 +52,7 @@ export default function ProductDetail() {
               <ArrowLeft className="h-4 w-4 mr-1" /> Veritabanı
             </Button>
           </Link>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground flex items-center gap-3">
+          <h1 className="text-xl md:text-3xl font-bold tracking-tight text-foreground flex items-center gap-3">
             <Package className="h-8 w-8 text-primary" />
             Ürün Detayları
           </h1>
@@ -136,6 +136,7 @@ export default function ProductDetail() {
                 Bir sonraki senkronizasyonu bekleyin veya yeni bir analiz başlatın.
               </div>
             ) : (
+              <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-background/50 hover:bg-background/50 border-border/50">
@@ -176,6 +177,7 @@ export default function ProductDetail() {
                   ))}
                 </TableBody>
               </Table>
+              </div>
             )}
           </CardContent>
         </Card>

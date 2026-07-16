@@ -168,10 +168,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
         {/* Main content */}
         <main
-          className="flex-1 overflow-y-auto p-4 md:p-8"
+          className="flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6"
           style={{ paddingBottom: "calc(5rem + env(safe-area-inset-bottom, 0px))" }}
         >
-          <div className="mx-auto max-w-7xl">{children}</div>
+          <div className="mx-auto max-w-7xl w-full min-w-0">{children}</div>
         </main>
       </div>
 

@@ -8,8 +8,7 @@ import { useGetProduct } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Heart, Package, ArrowRight, Search, Trash2, BarChart3 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Heart, Package, Search, Trash2, BarChart3 } from "lucide-react";
 
 export const FAVORITES_KEY = "marketmind-favorites";
 
@@ -37,9 +36,11 @@ export function useFavorites() {
 
 function FavoriteCard({
   productId,
+  searchQuery,
   onRemove,
 }: {
   productId: number;
+  searchQuery: string;
   onRemove: () => void;
 }) {
   const [, setLocation] = useLocation();
@@ -54,6 +55,15 @@ function FavoriteCard({
   }
 
   if (!product) return null;
+
+  // Filter by search query once product name is known
+  if (
+    searchQuery.trim() &&
+    !product.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
+    !(product.brand ?? "").toLowerCase().includes(searchQuery.toLowerCase())
+  ) {
+    return null;
+  }
 
   return (
     <Card className="group bg-card/40 hover:border-primary/40 transition-colors flex flex-col">
@@ -99,10 +109,9 @@ function FavoriteCard({
 }
 
 export default function FavoritesPage() {
-  const { ids, toggle, isFav } = useFavorites();
+  const [, setLocation] = useLocation();
+  const { ids, toggle } = useFavorites();
   const [search, setSearch] = useState("");
-
-  const displayIds = ids; // filtering happens inside cards
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 animate-in fade-in duration-500">
@@ -113,6 +122,17 @@ export default function FavoritesPage() {
             {ids.length === 0 ? "Henüz favori eklenmedi" : `${ids.length} ürün kaydedildi`}
           </p>
         </div>
+        {ids.length > 0 && (
+          <div className="relative w-full sm:w-64">
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Favorilerde ara..."
+              className="pl-9 bg-card/50"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+        )}
       </div>
 
       {ids.length === 0 ? (
@@ -127,7 +147,7 @@ export default function FavoritesPage() {
                 Ürün kartlarındaki kalp ikonuna tıklayarak favorilerinize ekleyin
               </p>
             </div>
-            <Button variant="outline" className="border-primary/30" onClick={() => location.href = "/search"}>
+            <Button variant="outline" className="border-primary/30" onClick={() => setLocation("/search")}>
               <Search className="h-4 w-4 mr-2" /> Ürün Ara
             </Button>
           </CardContent>
@@ -135,7 +155,12 @@ export default function FavoritesPage() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {ids.map((id) => (
-            <FavoriteCard key={id} productId={id} onRemove={() => toggle(id)} />
+            <FavoriteCard
+              key={id}
+              productId={id}
+              searchQuery={search}
+              onRemove={() => toggle(id)}
+            />
           ))}
         </div>
       )}
