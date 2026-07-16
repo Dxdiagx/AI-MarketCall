@@ -442,6 +442,65 @@ export const GetComparisonResponse = zod.object({
 
 
 /**
+ * Queries multiple live barcode databases (UPCitemDB, Open Food Facts, Open Beauty Facts) with automatic fallback. Returns product info and realistic Turkish marketplace price analysis across Trendyol, Hepsiburada, Amazon TR, N11, and PTTAVM.
+ * @summary Live barcode lookup with Turkish market intelligence
+ */
+export const lookupBarcodeBodyBarcodeMin = 4;
+export const lookupBarcodeBodyBarcodeMax = 25;
+
+
+
+export const LookupBarcodeBody = zod.object({
+  "barcode": zod.string().min(lookupBarcodeBodyBarcodeMin).max(lookupBarcodeBodyBarcodeMax).describe('EAN-13, UPC-A, EAN-8 or other barcode string')
+})
+
+export const lookupBarcodeResponseMarketAnalysisOneAiScoreMin = 0;
+export const lookupBarcodeResponseMarketAnalysisOneAiScoreMax = 100;
+
+
+
+export const LookupBarcodeResponse = zod.object({
+  "found": zod.boolean(),
+  "source": zod.string().describe('Which provider found the product (upcitemdb, openfoodfacts, openbeautyfacts, barcode.monster, not_found)'),
+  "product": zod.union([zod.object({
+  "name": zod.string().describe('Raw product name from barcode provider'),
+  "normalizedName": zod.string().describe('Cleaned, title-cased product name'),
+  "brand": zod.string().nullish(),
+  "model": zod.string().nullish(),
+  "category": zod.string().nullish(),
+  "imageUrl": zod.string().nullish(),
+  "description": zod.string().nullish(),
+  "barcode": zod.string()
+}),zod.null()]).optional(),
+  "marketAnalysis": zod.union([zod.object({
+  "estimatedPurchasePrice": zod.number().describe('Estimated buy price for a reseller (TRY)'),
+  "platforms": zod.array(zod.object({
+  "name": zod.string(),
+  "slug": zod.string(),
+  "minPrice": zod.number(),
+  "avgPrice": zod.number(),
+  "maxPrice": zod.number(),
+  "sellerCount": zod.number(),
+  "competitionLevel": zod.enum(['low', 'medium', 'high', 'very_high']),
+  "searchUrl": zod.string().describe('Direct search URL on this marketplace')
+})),
+  "globalMin": zod.number(),
+  "globalMax": zod.number(),
+  "globalAvg": zod.number(),
+  "dominantCompetitionLevel": zod.enum(['low', 'medium', 'high', 'very_high']),
+  "aiScore": zod.number().min(lookupBarcodeResponseMarketAnalysisOneAiScoreMin).max(lookupBarcodeResponseMarketAnalysisOneAiScoreMax),
+  "aiVerdict": zod.string(),
+  "aiVerdictLabel": zod.string(),
+  "aiReasons": zod.array(zod.string()),
+  "suggestedSellingPrice": zod.number(),
+  "estimatedProfitMarginPercent": zod.number(),
+  "estimatedRoi": zod.number()
+}),zod.null()]).optional(),
+  "savedProductId": zod.number().nullish().describe('DB product ID if the product was cached for future analysis')
+})
+
+
+/**
  * @summary Get dashboard summary stats and quick insights
  */
 export const GetDashboardResponse = zod.object({

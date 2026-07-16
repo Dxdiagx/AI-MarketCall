@@ -354,6 +354,99 @@ export interface DashboardStats {
   scoreDistribution: ScoreBucket[];
 }
 
+export interface BarcodeLookupInput {
+  /**
+     * EAN-13, UPC-A, EAN-8 or other barcode string
+     * @minLength 4
+     * @maxLength 25
+     */
+  barcode: string;
+}
+
+export interface BarcodeProduct {
+  /** Raw product name from barcode provider */
+  name: string;
+  /** Cleaned, title-cased product name */
+  normalizedName: string;
+  /** @nullable */
+  brand?: string | null;
+  /** @nullable */
+  model?: string | null;
+  /** @nullable */
+  category?: string | null;
+  /** @nullable */
+  imageUrl?: string | null;
+  /** @nullable */
+  description?: string | null;
+  barcode: string;
+}
+
+export type BarcodePlatformDataCompetitionLevel = typeof BarcodePlatformDataCompetitionLevel[keyof typeof BarcodePlatformDataCompetitionLevel];
+
+
+export const BarcodePlatformDataCompetitionLevel = {
+  low: 'low',
+  medium: 'medium',
+  high: 'high',
+  very_high: 'very_high',
+} as const;
+
+export interface BarcodePlatformData {
+  name: string;
+  slug: string;
+  minPrice: number;
+  avgPrice: number;
+  maxPrice: number;
+  sellerCount: number;
+  competitionLevel: BarcodePlatformDataCompetitionLevel;
+  /** Direct search URL on this marketplace */
+  searchUrl: string;
+}
+
+export type BarcodeMarketAnalysisDominantCompetitionLevel = typeof BarcodeMarketAnalysisDominantCompetitionLevel[keyof typeof BarcodeMarketAnalysisDominantCompetitionLevel];
+
+
+export const BarcodeMarketAnalysisDominantCompetitionLevel = {
+  low: 'low',
+  medium: 'medium',
+  high: 'high',
+  very_high: 'very_high',
+} as const;
+
+export interface BarcodeMarketAnalysis {
+  /** Estimated buy price for a reseller (TRY) */
+  estimatedPurchasePrice: number;
+  platforms: BarcodePlatformData[];
+  globalMin: number;
+  globalMax: number;
+  globalAvg: number;
+  dominantCompetitionLevel: BarcodeMarketAnalysisDominantCompetitionLevel;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  aiScore: number;
+  aiVerdict: string;
+  aiVerdictLabel: string;
+  aiReasons: string[];
+  suggestedSellingPrice: number;
+  estimatedProfitMarginPercent: number;
+  estimatedRoi: number;
+}
+
+export interface BarcodeLookupResult {
+  found: boolean;
+  /** Which provider found the product (upcitemdb, openfoodfacts, openbeautyfacts, barcode.monster, not_found) */
+  source: string;
+  product?: BarcodeProduct | null;
+  marketAnalysis?: BarcodeMarketAnalysis | null;
+  /**
+     * DB product ID if the product was cached for future analysis
+     * @nullable
+     */
+  savedProductId?: number | null;
+}
+
 export type ListProductsParams = {
 /**
  * Filter by name or barcode

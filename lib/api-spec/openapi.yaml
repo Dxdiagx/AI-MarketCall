@@ -20,6 +20,8 @@ tags:
     description: Multi-product comparison
   - name: dashboard
     description: Dashboard summary and stats
+  - name: barcode
+    description: Live barcode lookup and Turkish market intelligence
 
 paths:
   /healthz:
@@ -382,6 +384,35 @@ paths:
                 $ref: "#/components/schemas/ComparisonDetail"
         "404":
           description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /barcode/lookup:
+    post:
+      operationId: lookupBarcode
+      tags: [barcode]
+      summary: Live barcode lookup with Turkish market intelligence
+      description: >
+        Queries multiple live barcode databases (UPCitemDB, Open Food Facts, Open Beauty Facts)
+        with automatic fallback. Returns product info and realistic Turkish marketplace price
+        analysis across Trendyol, Hepsiburada, Amazon TR, N11, and PTTAVM.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BarcodeLookupInput"
+      responses:
+        "200":
+          description: Lookup result (found or not found)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BarcodeLookupResult"
+        "400":
+          description: Invalid barcode format
           content:
             application/json:
               schema:
@@ -967,3 +998,146 @@ components:
         - count
         - minScore
         - maxScore
+
+    BarcodeLookupInput:
+      type: object
+      required:
+        - barcode
+      properties:
+        barcode:
+          type: string
+          minLength: 4
+          maxLength: 25
+          description: EAN-13, UPC-A, EAN-8 or other barcode string
+
+    BarcodeProduct:
+      type: object
+      required:
+        - name
+        - normalizedName
+        - barcode
+      properties:
+        name:
+          type: string
+          description: Raw product name from barcode provider
+        normalizedName:
+          type: string
+          description: Cleaned, title-cased product name
+        brand:
+          type: ["string", "null"]
+        model:
+          type: ["string", "null"]
+        category:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        barcode:
+          type: string
+
+    BarcodePlatformData:
+      type: object
+      required:
+        - name
+        - slug
+        - minPrice
+        - avgPrice
+        - maxPrice
+        - sellerCount
+        - competitionLevel
+        - searchUrl
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        minPrice:
+          type: number
+        avgPrice:
+          type: number
+        maxPrice:
+          type: number
+        sellerCount:
+          type: integer
+        competitionLevel:
+          type: string
+          enum: [low, medium, high, very_high]
+        searchUrl:
+          type: string
+          description: Direct search URL on this marketplace
+
+    BarcodeMarketAnalysis:
+      type: object
+      required:
+        - estimatedPurchasePrice
+        - platforms
+        - globalMin
+        - globalMax
+        - globalAvg
+        - dominantCompetitionLevel
+        - aiScore
+        - aiVerdict
+        - aiVerdictLabel
+        - aiReasons
+        - suggestedSellingPrice
+        - estimatedProfitMarginPercent
+        - estimatedRoi
+      properties:
+        estimatedPurchasePrice:
+          type: number
+          description: Estimated buy price for a reseller (TRY)
+        platforms:
+          type: array
+          items:
+            $ref: "#/components/schemas/BarcodePlatformData"
+        globalMin:
+          type: number
+        globalMax:
+          type: number
+        globalAvg:
+          type: number
+        dominantCompetitionLevel:
+          type: string
+          enum: [low, medium, high, very_high]
+        aiScore:
+          type: integer
+          minimum: 0
+          maximum: 100
+        aiVerdict:
+          type: string
+        aiVerdictLabel:
+          type: string
+        aiReasons:
+          type: array
+          items:
+            type: string
+        suggestedSellingPrice:
+          type: number
+        estimatedProfitMarginPercent:
+          type: number
+        estimatedRoi:
+          type: number
+
+    BarcodeLookupResult:
+      type: object
+      required:
+        - found
+        - source
+      properties:
+        found:
+          type: boolean
+        source:
+          type: string
+          description: Which provider found the product (upcitemdb, openfoodfacts, openbeautyfacts, barcode.monster, not_found)
+        product:
+          oneOf:
+            - $ref: "#/components/schemas/BarcodeProduct"
+            - type: "null"
+        marketAnalysis:
+          oneOf:
+            - $ref: "#/components/schemas/BarcodeMarketAnalysis"
+            - type: "null"
+        savedProductId:
+          type: ["integer", "null"]
+          description: DB product ID if the product was cached for future analysis

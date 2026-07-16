@@ -26,6 +26,8 @@ import type {
   AnalysisInput,
   AnalysisList,
   AnalysisSummary,
+  BarcodeLookupInput,
+  BarcodeLookupResult,
   Comparison,
   ComparisonDetail,
   ComparisonInput,
@@ -1293,6 +1295,78 @@ export function useGetComparison<TData = Awaited<ReturnType<typeof getComparison
 
 
 
+
+export const getLookupBarcodeUrl = () => {
+
+
+
+
+  return `/api/barcode/lookup`
+}
+
+/**
+ * Queries multiple live barcode databases (UPCitemDB, Open Food Facts, Open Beauty Facts) with automatic fallback. Returns product info and realistic Turkish marketplace price analysis across Trendyol, Hepsiburada, Amazon TR, N11, and PTTAVM.
+ * @summary Live barcode lookup with Turkish market intelligence
+ */
+export const lookupBarcode = async (barcodeLookupInput: BarcodeLookupInput, options?: RequestInit): Promise<BarcodeLookupResult> => {
+
+  return customFetch<BarcodeLookupResult>(getLookupBarcodeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(barcodeLookupInput)
+  }
+);}
+
+
+
+
+
+export const getLookupBarcodeMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof lookupBarcode>>, TError,{data: BodyType<BarcodeLookupInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof lookupBarcode>>, TError,{data: BodyType<BarcodeLookupInput>}, TContext> => {
+
+const mutationKey = ['lookupBarcode'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof lookupBarcode>>, {data: BodyType<BarcodeLookupInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  lookupBarcode(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LookupBarcodeMutationResult = NonNullable<Awaited<ReturnType<typeof lookupBarcode>>>
+    export type LookupBarcodeMutationBody = BodyType<BarcodeLookupInput>
+    export type LookupBarcodeMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Live barcode lookup with Turkish market intelligence
+ */
+export const useLookupBarcode = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof lookupBarcode>>, TError,{data: BodyType<BarcodeLookupInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof lookupBarcode>>,
+        TError,
+        {data: BodyType<BarcodeLookupInput>},
+        TContext
+      > => {
+      return useMutation(getLookupBarcodeMutationOptions(options));
+    }
 
 export const getGetDashboardUrl = () => {
 
