@@ -177,6 +177,61 @@ function NotFoundPanel({ onReset }: { onReset: () => void }) {
   );
 }
 
+// ─── Summary Stats ────────────────────────────────────────────────────────────
+
+function SummaryStats({
+  marketAnalysis,
+}: {
+  marketAnalysis: NonNullable<BarcodeLookupResult["marketAnalysis"]>;
+}) {
+  const cheapestPlatform = marketAnalysis.platforms.reduce(
+    (a, b) => (a.minPrice < b.minPrice ? a : b)
+  );
+  const margin = marketAnalysis.estimatedProfitMarginPercent;
+
+  return (
+    <div className="grid gap-3 grid-cols-2 md:grid-cols-4">
+      <Card className="bg-card/40">
+        <CardContent className="p-4 text-center">
+          <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">En Düşük</p>
+          <p className="text-xl font-bold text-emerald-400 font-mono mt-1">{fmt(marketAnalysis.globalMin)}₺</p>
+          <p className="text-[10px] text-emerald-400/60 mt-0.5">{cheapestPlatform.name}</p>
+        </CardContent>
+      </Card>
+      <Card className="bg-card/40">
+        <CardContent className="p-4 text-center">
+          <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">Ortalama</p>
+          <p className="text-xl font-bold text-primary font-mono mt-1">{fmt(marketAnalysis.globalAvg)}₺</p>
+          <p className="text-[10px] text-muted-foreground mt-0.5">{marketAnalysis.platforms.length} platform</p>
+        </CardContent>
+      </Card>
+      <Card className="bg-card/40">
+        <CardContent className="p-4 text-center">
+          <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">Tahmini Alış</p>
+          <p className="text-xl font-bold text-foreground font-mono mt-1">{fmt(marketAnalysis.estimatedPurchasePrice)}₺</p>
+        </CardContent>
+      </Card>
+      <Card className={cn(
+        "border",
+        margin >= 20 ? "bg-emerald-500/5 border-emerald-500/20" :
+        margin >= 10 ? "bg-blue-500/5 border-blue-500/20" :
+        "bg-orange-500/5 border-orange-500/20"
+      )}>
+        <CardContent className="p-4 text-center">
+          <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">Kâr Marjı</p>
+          <p className={cn(
+            "text-xl font-bold font-mono mt-1",
+            margin >= 20 ? "text-emerald-400" : margin >= 10 ? "text-blue-400" : "text-orange-400"
+          )}>
+            %{margin.toFixed(1)}
+          </p>
+          <p className="text-[10px] text-muted-foreground">ROI: %{marketAnalysis.estimatedRoi.toFixed(1)}</p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 // ─── Interactive Price Simulator ─────────────────────────────────────────────
 
 function PriceSimulator({
@@ -556,47 +611,20 @@ function FullResultPanel({
         </Card>
       )}
 
+      {/* Estimated data disclaimer */}
+      {marketAnalysis && (
+        <div className="flex items-start gap-2 rounded-lg bg-amber-500/8 border border-amber-500/20 px-3 py-2.5 text-xs text-amber-400/90">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+          <span>
+            Bu fiyatlar <span className="font-semibold">AI tarafından tahmin edilmektedir</span> — gerçek zamanlı pazar verisi değildir.
+            Doğru fiyat için her platformun linkine tıklayın.
+          </span>
+        </div>
+      )}
+
       {/* Summary stats */}
       {marketAnalysis && (
-        <div className="grid gap-3 grid-cols-2 md:grid-cols-4">
-          <Card className="bg-card/40">
-            <CardContent className="p-4 text-center">
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">En Düşük</p>
-              <p className="text-xl font-bold text-emerald-400 font-mono mt-1">{fmt(marketAnalysis.globalMin)}₺</p>
-            </CardContent>
-          </Card>
-          <Card className="bg-card/40">
-            <CardContent className="p-4 text-center">
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">Ortalama</p>
-              <p className="text-xl font-bold text-primary font-mono mt-1">{fmt(marketAnalysis.globalAvg)}₺</p>
-              <p className="text-[10px] text-muted-foreground">5 platform</p>
-            </CardContent>
-          </Card>
-          <Card className="bg-card/40">
-            <CardContent className="p-4 text-center">
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">Tahmini Alış</p>
-              <p className="text-xl font-bold text-foreground font-mono mt-1">{fmt(marketAnalysis.estimatedPurchasePrice)}₺</p>
-            </CardContent>
-          </Card>
-          <Card className={cn(
-            "border",
-            marketAnalysis.estimatedProfitMarginPercent >= 20 ? "bg-emerald-500/5 border-emerald-500/20" :
-            marketAnalysis.estimatedProfitMarginPercent >= 10 ? "bg-blue-500/5 border-blue-500/20" :
-            "bg-orange-500/5 border-orange-500/20"
-          )}>
-            <CardContent className="p-4 text-center">
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">Kâr Marjı</p>
-              <p className={cn(
-                "text-xl font-bold font-mono mt-1",
-                marketAnalysis.estimatedProfitMarginPercent >= 20 ? "text-emerald-400" :
-                marketAnalysis.estimatedProfitMarginPercent >= 10 ? "text-blue-400" : "text-orange-400"
-              )}>
-                %{marketAnalysis.estimatedProfitMarginPercent.toFixed(1)}
-              </p>
-              <p className="text-[10px] text-muted-foreground">ROI: %{marketAnalysis.estimatedRoi.toFixed(1)}</p>
-            </CardContent>
-          </Card>
-        </div>
+        <SummaryStats marketAnalysis={marketAnalysis} />
       )}
 
       {/* Interactive Price Simulator */}
