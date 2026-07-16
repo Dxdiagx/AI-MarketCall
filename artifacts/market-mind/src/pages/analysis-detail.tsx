@@ -58,6 +58,10 @@ export default function AnalysisDetail() {
     query: { enabled: !!id, queryKey: getGetAnalysisQueryKey(id) }
   });
 
+  // Hooks must always be called before any early returns
+  const { isFav, toggle } = useFavorites();
+  const productId = analysis?.product?.id ?? 0;
+
   if (isLoading) {
     return (
       <div className="space-y-6">
@@ -79,8 +83,6 @@ export default function AnalysisDetail() {
 
   const { profitResult, aiScore, risks, platformPrices, product, costs } = analysis;
 
-  const { isFav, toggle } = useFavorites();
-  const productId = analysis.product?.id ?? 0;
   const favored = isFav(productId);
   const priceHistory = platformPrices?.[0]
     ? mockPriceHistory(platformPrices[0].avgPrice, analysis.id)
