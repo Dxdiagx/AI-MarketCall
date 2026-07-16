@@ -1,12 +1,16 @@
 /**
  * BarcodeResultPanel — shows the full live barcode lookup result:
  * product info, platform price comparison, AI score, profit analysis.
+ * Handles Turkish barcode (869 prefix) manual entry fallback.
  */
+import { useState } from "react";
 import { useLocation } from "wouter";
-import type { BarcodeLookupResult } from "@workspace/api-client-react";
+import { useLookupBarcode, type BarcodeLookupResult } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { RadialScore } from "@/components/radial-score";
 import { VerdictBadge } from "@/components/verdict-badge";
 import { PlatformIcon } from "@/components/platform-icon";
@@ -23,15 +27,20 @@ import {
   Globe,
   AlertCircle,
   BrainCircuit,
+  Pencil,
+  Loader2,
+  Flag,
+  CheckCircle2,
 } from "lucide-react";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
 const SOURCE_LABELS: Record<string, { label: string; color: string }> = {
-  upcitemdb:       { label: "UPCitemDB",       color: "bg-blue-500/15 text-blue-400 border-blue-500/30" },
-  openfoodfacts:   { label: "Open Food Facts", color: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" },
-  openbeautyfacts: { label: "Open Beauty Facts", color: "bg-pink-500/15 text-pink-400 border-pink-500/30" },
+  upcitemdb:         { label: "UPCitemDB",       color: "bg-blue-500/15 text-blue-400 border-blue-500/30" },
+  openfoodfacts:     { label: "Open Food Facts", color: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" },
+  openbeautyfacts:   { label: "Open Beauty Facts", color: "bg-pink-500/15 text-pink-400 border-pink-500/30" },
   "barcode.monster": { label: "Barcode Monster", color: "bg-orange-500/15 text-orange-400 border-orange-500/30" },
+  manual:            { label: "Manuel Giriş",   color: "bg-purple-500/15 text-purple-400 border-purple-500/30" },
 };
 
 const COMPETITION_MAP: Record<string, { label: string; color: string }> = {
@@ -51,45 +60,136 @@ function PriceDelta({ value }: { value: number }) {
   return <Minus className="h-3 w-3 text-muted-foreground" />;
 }
 
-// ─── Component ───────────────────────────────────────────────────────────────
+// ─── Turkish barcode manual entry sub-panel ──────────────────────────────────
 
-interface Props {
-  result: BarcodeLookupResult;
+function TurkishBarcodePanel({
+  barcode,
+  onResult,
+  onReset,
+}: {
+  barcode: string;
+  onResult: (r: BarcodeLookupResult) => void;
   onReset: () => void;
-}
+}) {
+  const [name, setName] = useState("");
+  const lookupMut = useLookupBarcode();
 
-export function BarcodeResultPanel({ result, onReset }: Props) {
-  const [, setLocation] = useLocation();
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    lookupMut.mutate(
+      { data: { barcode, productName: name.trim() } },
+      { onSuccess: onResult }
+    );
+  };
 
-  // ── Not found ──
-  if (!result.found || !result.product) {
-    return (
-      <div className="max-w-2xl mx-auto">
-        <Button variant="link" className="p-0 h-auto text-muted-foreground mb-6" onClick={onReset}>
-          <ArrowLeft className="h-4 w-4 mr-1" /> Geri Dön
-        </Button>
-        <Card className="border-orange-500/20 bg-orange-500/5">
-          <CardContent className="py-16 text-center space-y-4">
-            <div className="mx-auto w-20 h-20 rounded-full bg-orange-500/10 flex items-center justify-center">
-              <AlertCircle className="h-10 w-10 text-orange-400" />
+  return (
+    <div className="max-w-2xl mx-auto space-y-6 animate-in fade-in duration-300">
+      <Button variant="link" className="p-0 h-auto text-muted-foreground" onClick={onReset}>
+        <ArrowLeft className="h-4 w-4 mr-1" /> Yeni Tarama
+      </Button>
+
+      <Card className="border-amber-500/30 bg-amber-500/5">
+        <CardContent className="py-8 px-6 space-y-5">
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 rounded-xl bg-amber-500/15 flex items-center justify-center shrink-0">
+              <Flag className="h-6 w-6 text-amber-400" />
             </div>
             <div>
-              <p className="text-lg font-bold text-foreground">Ürün Bulunamadı</p>
-              <p className="text-sm text-muted-foreground mt-1 max-w-xs mx-auto">
-                Bu barkod hiçbir veritabanında kayıtlı değil. Ürünü manuel olarak ekleyebilirsiniz.
+              <h3 className="font-bold text-foreground text-base">Türk Ürünü Tespit Edildi</h3>
+              <p className="text-sm text-muted-foreground mt-1">
+                <span className="font-mono text-amber-400">{barcode}</span> barkodu{" "}
+                <span className="font-semibold text-foreground">GS1 Türkiye (869)</span> ön ekiyle başlıyor.
+                Uluslararası barkod veritabanları Türk ürünlerini kapsamıyor.
               </p>
             </div>
-            <Button variant="outline" onClick={onReset} className="border-orange-500/30">
-              Yeni Barkod Tara
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+          </div>
 
+          <div className="border-t border-amber-500/20 pt-5">
+            <p className="text-sm text-muted-foreground mb-4">
+              Ürün adını girin — sistem Türkiye'deki 5 pazaryeri için fiyat ve kâr analizi yapacak:
+            </p>
+            <form onSubmit={handleSubmit} className="space-y-3">
+              <div className="space-y-1.5">
+                <Label className="font-semibold">Ürün Adı</Label>
+                <Input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="örn. Ülker Biskrem Çikolatalı Bisküvi 100g"
+                  className="bg-background/60 border-amber-500/30 focus-visible:ring-amber-500/40"
+                  autoFocus
+                />
+              </div>
+              <Button
+                type="submit"
+                className="w-full font-bold bg-amber-600 hover:bg-amber-500 text-white"
+                disabled={!name.trim() || lookupMut.isPending}
+              >
+                {lookupMut.isPending ? (
+                  <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Analiz Ediliyor...</>
+                ) : (
+                  <><BarChart3 className="h-4 w-4 mr-2" /> Pazar Analizini Başlat</>
+                )}
+              </Button>
+            </form>
+          </div>
+
+          <div className="flex items-start gap-2 text-xs text-muted-foreground bg-muted/20 rounded-lg px-3 py-2.5 border border-border/40">
+            <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-primary" />
+            <span>
+              İpucu: Ürün adını mümkün olduğunca tam yazın (marka + model + özellik).
+              Kategori tespiti daha doğru olur ve pazar analizi daha isabetli çalışır.
+            </span>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// ─── Not found panel ─────────────────────────────────────────────────────────
+
+function NotFoundPanel({ onReset }: { onReset: () => void }) {
+  return (
+    <div className="max-w-2xl mx-auto">
+      <Button variant="link" className="p-0 h-auto text-muted-foreground mb-6" onClick={onReset}>
+        <ArrowLeft className="h-4 w-4 mr-1" /> Geri Dön
+      </Button>
+      <Card className="border-orange-500/20 bg-orange-500/5">
+        <CardContent className="py-16 text-center space-y-4">
+          <div className="mx-auto w-20 h-20 rounded-full bg-orange-500/10 flex items-center justify-center">
+            <AlertCircle className="h-10 w-10 text-orange-400" />
+          </div>
+          <div>
+            <p className="text-lg font-bold text-foreground">Ürün Bulunamadı</p>
+            <p className="text-sm text-muted-foreground mt-1 max-w-xs mx-auto">
+              Bu barkod hiçbir veritabanında kayıtlı değil. Ürünü manuel olarak ekleyebilirsiniz.
+            </p>
+          </div>
+          <Button variant="outline" onClick={onReset} className="border-orange-500/30">
+            Yeni Barkod Tara
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// ─── Full result panel ────────────────────────────────────────────────────────
+
+function FullResultPanel({
+  result,
+  onReset,
+}: {
+  result: BarcodeLookupResult;
+  onReset: () => void;
+}) {
+  const [, setLocation] = useLocation();
   const { product, marketAnalysis } = result;
-  const sourceInfo = SOURCE_LABELS[result.source] ?? { label: result.source, color: "bg-muted/20 text-muted-foreground border-muted" };
+  const sourceInfo = SOURCE_LABELS[result.source] ?? {
+    label: result.source,
+    color: "bg-muted/20 text-muted-foreground border-muted",
+  };
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 animate-in fade-in duration-400">
@@ -101,9 +201,18 @@ export function BarcodeResultPanel({ result, onReset }: Props) {
           </Button>
           <div className="flex items-center gap-2 flex-wrap">
             <Badge className={cn("text-[10px] px-2 py-0.5 border font-mono uppercase tracking-wider", sourceInfo.color)}>
-              <Globe className="h-3 w-3 mr-1" /> {sourceInfo.label}
+              {result.source === "manual" ? (
+                <><Pencil className="h-3 w-3 mr-1" />{sourceInfo.label}</>
+              ) : (
+                <><Globe className="h-3 w-3 mr-1" />{sourceInfo.label}</>
+              )}
             </Badge>
-            <span className="text-xs text-muted-foreground font-mono">{product.barcode}</span>
+            <span className="text-xs text-muted-foreground font-mono">{product?.barcode}</span>
+            {result.source === "manual" && (
+              <Badge variant="outline" className="text-[10px] border-purple-500/30 text-purple-400">
+                <CheckCircle2 className="h-3 w-3 mr-1" /> Pazar analizi hazır
+              </Badge>
+            )}
           </div>
         </div>
         {result.savedProductId && (
@@ -117,41 +226,40 @@ export function BarcodeResultPanel({ result, onReset }: Props) {
         )}
       </div>
 
-      {/* ── Product info + AI Score ── */}
+      {/* Product info + AI Score */}
       <div className="grid gap-4 lg:grid-cols-12">
-        {/* Product Card */}
         <Card className="lg:col-span-7 bg-card/60 border-primary/20 overflow-hidden">
           <CardContent className="p-5 flex gap-4">
             <div className="w-24 h-24 sm:w-32 sm:h-32 rounded-xl bg-muted flex items-center justify-center shrink-0 border border-border/50 overflow-hidden">
-              {product.imageUrl ? (
+              {product?.imageUrl ? (
                 <img
                   src={product.imageUrl}
                   alt={product.normalizedName}
                   className="w-full h-full object-contain p-1"
-                  onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+                  onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
                 />
               ) : (
                 <Package className="h-12 w-12 text-muted-foreground/30" />
               )}
             </div>
             <div className="flex-1 min-w-0 space-y-2">
-              {product.brand && (
+              {product?.brand && (
                 <p className="text-[11px] font-bold uppercase tracking-widest text-primary">
                   {product.brand}
                 </p>
               )}
               <h2 className="text-lg font-bold text-foreground leading-snug">
-                {product.normalizedName}
+                {product?.normalizedName}
               </h2>
-              {product.model && (
+              {product?.model && (
                 <p className="text-sm text-muted-foreground">{product.model}</p>
               )}
-              {product.category && (
+              {product?.category && (
                 <Badge variant="outline" className="text-[10px] px-2 border-border/50 text-muted-foreground">
                   {product.category}
                 </Badge>
               )}
-              {product.description && (
+              {product?.description && (
                 <p className="text-xs text-muted-foreground line-clamp-2 mt-1">
                   {product.description}
                 </p>
@@ -160,7 +268,6 @@ export function BarcodeResultPanel({ result, onReset }: Props) {
           </CardContent>
         </Card>
 
-        {/* AI Score Card */}
         {marketAnalysis && (
           <Card className="lg:col-span-5 bg-card/80 border-primary/30 relative overflow-hidden">
             <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent pointer-events-none" />
@@ -188,18 +295,18 @@ export function BarcodeResultPanel({ result, onReset }: Props) {
         )}
       </div>
 
-      {/* ── Platform Price Table ── */}
+      {/* Platform Price Table */}
       {marketAnalysis && (
         <Card className="bg-card/50 border-primary/20">
           <CardHeader className="pb-3 px-5 pt-5">
             <CardTitle className="text-sm flex items-center gap-2">
               <BarChart3 className="h-4 w-4 text-primary" />
-              Canlı Platform Fiyatları
+              Platform Fiyat Karşılaştırması
               <span className="text-xs font-normal text-muted-foreground ml-1">— 5 pazaryeri</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="px-0 pb-0">
-            {/* Desktop table */}
+            {/* Desktop */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -210,13 +317,13 @@ export function BarcodeResultPanel({ result, onReset }: Props) {
                     <th className="text-right py-2 px-3 text-xs text-muted-foreground font-medium">Maks</th>
                     <th className="text-center py-2 px-3 text-xs text-muted-foreground font-medium">Satıcı</th>
                     <th className="text-center py-2 px-3 text-xs text-muted-foreground font-medium">Rekabet</th>
-                    <th className="py-2 px-5 text-xs text-muted-foreground font-medium"></th>
+                    <th className="py-2 px-5" />
                   </tr>
                 </thead>
                 <tbody>
                   {marketAnalysis.platforms.map((p, i) => {
                     const comp = COMPETITION_MAP[p.competitionLevel] ?? { label: p.competitionLevel, color: "text-muted-foreground" };
-                    const diffFromAvg = ((p.avgPrice - marketAnalysis.globalAvg) / marketAnalysis.globalAvg) * 100;
+                    const diffPct = ((p.avgPrice - marketAnalysis.globalAvg) / marketAnalysis.globalAvg) * 100;
                     return (
                       <tr
                         key={p.slug}
@@ -231,29 +338,18 @@ export function BarcodeResultPanel({ result, onReset }: Props) {
                             <span className="font-medium">{p.name}</span>
                           </div>
                         </td>
-                        <td className="py-3 px-3 text-right text-emerald-400 font-mono text-sm">
-                          {fmt(p.minPrice)}₺
-                        </td>
+                        <td className="py-3 px-3 text-right text-emerald-400 font-mono text-sm">{fmt(p.minPrice)}₺</td>
                         <td className="py-3 px-3 text-right font-mono text-sm font-semibold">
                           <span className="flex items-center justify-end gap-1">
-                            <PriceDelta value={diffFromAvg} />
+                            <PriceDelta value={diffPct} />
                             {fmt(p.avgPrice)}₺
                           </span>
                         </td>
-                        <td className="py-3 px-3 text-right text-muted-foreground font-mono text-sm">
-                          {fmt(p.maxPrice)}₺
-                        </td>
+                        <td className="py-3 px-3 text-right text-muted-foreground font-mono text-sm">{fmt(p.maxPrice)}₺</td>
                         <td className="py-3 px-3 text-center font-mono text-sm">{p.sellerCount}</td>
-                        <td className={cn("py-3 px-3 text-center text-xs font-bold", comp.color)}>
-                          {comp.label}
-                        </td>
+                        <td className={cn("py-3 px-3 text-center text-xs font-bold", comp.color)}>{comp.label}</td>
                         <td className="py-3 px-5">
-                          <a
-                            href={p.searchUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-muted-foreground hover:text-primary transition-colors"
-                          >
+                          <a href={p.searchUrl} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors">
                             <ExternalLink className="h-3.5 w-3.5" />
                           </a>
                         </td>
@@ -264,7 +360,7 @@ export function BarcodeResultPanel({ result, onReset }: Props) {
               </table>
             </div>
 
-            {/* Mobile cards */}
+            {/* Mobile */}
             <div className="md:hidden divide-y divide-border/40">
               {marketAnalysis.platforms.map((p) => {
                 const comp = COMPETITION_MAP[p.competitionLevel] ?? { label: p.competitionLevel, color: "text-muted-foreground" };
@@ -292,7 +388,7 @@ export function BarcodeResultPanel({ result, onReset }: Props) {
         </Card>
       )}
 
-      {/* ── Summary stats ── */}
+      {/* Summary stats */}
       {marketAnalysis && (
         <div className="grid gap-3 grid-cols-2 md:grid-cols-4">
           <Card className="bg-card/40">
@@ -306,7 +402,7 @@ export function BarcodeResultPanel({ result, onReset }: Props) {
             <CardContent className="p-4 text-center">
               <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">Ortalama</p>
               <p className="text-xl font-bold text-primary font-mono mt-1">{fmt(marketAnalysis.globalAvg)}₺</p>
-              <p className="text-[10px] text-muted-foreground">5 platform ortalaması</p>
+              <p className="text-[10px] text-muted-foreground">5 platform</p>
             </CardContent>
           </Card>
           <Card className="bg-card/40">
@@ -318,11 +414,9 @@ export function BarcodeResultPanel({ result, onReset }: Props) {
           </Card>
           <Card className={cn(
             "border",
-            marketAnalysis.estimatedProfitMarginPercent >= 20
-              ? "bg-emerald-500/5 border-emerald-500/20"
-              : marketAnalysis.estimatedProfitMarginPercent >= 10
-              ? "bg-blue-500/5 border-blue-500/20"
-              : "bg-orange-500/5 border-orange-500/20"
+            marketAnalysis.estimatedProfitMarginPercent >= 20 ? "bg-emerald-500/5 border-emerald-500/20" :
+            marketAnalysis.estimatedProfitMarginPercent >= 10 ? "bg-blue-500/5 border-blue-500/20" :
+            "bg-orange-500/5 border-orange-500/20"
           )}>
             <CardContent className="p-4 text-center">
               <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">Kâr Marjı</p>
@@ -339,31 +433,23 @@ export function BarcodeResultPanel({ result, onReset }: Props) {
         </div>
       )}
 
-      {/* ── Profit suggestion ── */}
+      {/* Profit suggestion */}
       {marketAnalysis && (
         <Card className="bg-primary/5 border-primary/20">
           <CardContent className="p-4 flex items-start gap-3">
             <Info className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm text-foreground font-medium">
-                Önerilen Satış Fiyatı:{" "}
-                <span className="text-primary font-bold font-mono">
-                  {fmt(marketAnalysis.suggestedSellingPrice)}₺
-                </span>
-                <span className="text-muted-foreground font-normal ml-2 text-xs">
-                  (Trendyol %12 komisyon, KDV ve kargo dahil hedef %25 marj)
-                </span>
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                Bu fiyat tahmini, gerçek maliyetlerinizi girmeden önce yönlendirme amaçlıdır.
-                Kesin analiz için Tam Analiz Yap butonunu kullanın.
-              </p>
-            </div>
+            <p className="text-sm text-foreground">
+              Önerilen Satış Fiyatı:{" "}
+              <span className="text-primary font-bold font-mono">{fmt(marketAnalysis.suggestedSellingPrice)}₺</span>
+              <span className="text-muted-foreground font-normal ml-2 text-xs">
+                (Trendyol %12 komisyon dahil, hedef %25 marj)
+              </span>
+            </p>
           </CardContent>
         </Card>
       )}
 
-      {/* ── CTAs ── */}
+      {/* CTAs */}
       <div className="flex flex-col sm:flex-row gap-3">
         {result.savedProductId && (
           <Button
@@ -374,15 +460,41 @@ export function BarcodeResultPanel({ result, onReset }: Props) {
             <BarChart3 className="h-5 w-5 mr-2" /> Tam Analiz Yap →
           </Button>
         )}
-        <Button
-          size="lg"
-          variant="outline"
-          className="flex-1 border-border/50"
-          onClick={onReset}
-        >
+        <Button size="lg" variant="outline" className="flex-1 border-border/50" onClick={onReset}>
           <ArrowLeft className="h-4 w-4 mr-2" /> Yeni Tarama
         </Button>
       </div>
     </div>
   );
+}
+
+// ─── Main exported component ─────────────────────────────────────────────────
+
+interface Props {
+  result: BarcodeLookupResult;
+  /** The raw barcode string that was scanned — needed for Turkish manual entry */
+  barcode: string;
+  onReset: () => void;
+  /** Called when user completes Turkish manual entry → replace result */
+  onResultUpdate: (r: BarcodeLookupResult) => void;
+}
+
+export function BarcodeResultPanel({ result, barcode, onReset, onResultUpdate }: Props) {
+  // Turkish barcode, no data found → show manual entry form
+  if (result.hint === "turkish_product" && !result.found) {
+    return (
+      <TurkishBarcodePanel
+        barcode={barcode}
+        onResult={onResultUpdate}
+        onReset={onReset}
+      />
+    );
+  }
+
+  // Generic not found
+  if (!result.found || !result.product) {
+    return <NotFoundPanel onReset={onReset} />;
+  }
+
+  return <FullResultPanel result={result} onReset={onReset} />;
 }

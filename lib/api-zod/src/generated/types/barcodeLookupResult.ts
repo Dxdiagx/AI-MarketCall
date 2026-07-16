@@ -10,8 +10,13 @@ import type { BarcodeProduct } from './barcodeProduct';
 
 export interface BarcodeLookupResult {
   found: boolean;
-  /** Which provider found the product (upcitemdb, openfoodfacts, openbeautyfacts, barcode.monster, not_found) */
+  /** Which provider found the product (upcitemdb, openfoodfacts, openbeautyfacts, barcode.monster, manual, not_found, turkish_no_data) */
   source: string;
+  /**
+     * Optional hint for the client. "turkish_product" means the barcode has a Turkish GS1 prefix (869) and no international database covers it — ask the user to enter the product name manually.
+     * @nullable
+     */
+  hint?: string | null;
   product?: BarcodeProduct | null;
   marketAnalysis?: BarcodeMarketAnalysis | null;
   /**

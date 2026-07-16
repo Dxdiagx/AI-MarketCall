@@ -1009,6 +1009,12 @@ components:
           minLength: 4
           maxLength: 25
           description: EAN-13, UPC-A, EAN-8 or other barcode string
+        productName:
+          type: ["string", "null"]
+          description: >
+            Optional product name override. When provided, skips external barcode
+            lookup and uses this name directly for market intelligence (useful for
+            Turkish products with 869 prefix not covered by international databases).
 
     BarcodeProduct:
       type: object
@@ -1129,7 +1135,13 @@ components:
           type: boolean
         source:
           type: string
-          description: Which provider found the product (upcitemdb, openfoodfacts, openbeautyfacts, barcode.monster, not_found)
+          description: Which provider found the product (upcitemdb, openfoodfacts, openbeautyfacts, barcode.monster, manual, not_found, turkish_no_data)
+        hint:
+          type: ["string", "null"]
+          description: >
+            Optional hint for the client. "turkish_product" means the barcode has
+            a Turkish GS1 prefix (869) and no international database covers it —
+            ask the user to enter the product name manually.
         product:
           oneOf:
             - $ref: "#/components/schemas/BarcodeProduct"

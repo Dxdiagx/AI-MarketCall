@@ -253,7 +253,12 @@ export default function SearchPage() {
   if (barcodeResult) {
     return (
       <div className="animate-in fade-in duration-400">
-        <BarcodeResultPanel result={barcodeResult} onReset={resetBarcodeMode} />
+        <BarcodeResultPanel
+          result={barcodeResult}
+          barcode={scannedBarcode ?? ""}
+          onReset={resetBarcodeMode}
+          onResultUpdate={(r) => setBarcodeResult(r)}
+        />
       </div>
     );
   }

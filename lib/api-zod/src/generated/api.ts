@@ -451,7 +451,8 @@ export const lookupBarcodeBodyBarcodeMax = 25;
 
 
 export const LookupBarcodeBody = zod.object({
-  "barcode": zod.string().min(lookupBarcodeBodyBarcodeMin).max(lookupBarcodeBodyBarcodeMax).describe('EAN-13, UPC-A, EAN-8 or other barcode string')
+  "barcode": zod.string().min(lookupBarcodeBodyBarcodeMin).max(lookupBarcodeBodyBarcodeMax).describe('EAN-13, UPC-A, EAN-8 or other barcode string'),
+  "productName": zod.string().nullish().describe('Optional product name override. When provided, skips external barcode lookup and uses this name directly for market intelligence (useful for Turkish products with 869 prefix not covered by international databases).\n')
 })
 
 export const lookupBarcodeResponseMarketAnalysisOneAiScoreMin = 0;
@@ -461,7 +462,8 @@ export const lookupBarcodeResponseMarketAnalysisOneAiScoreMax = 100;
 
 export const LookupBarcodeResponse = zod.object({
   "found": zod.boolean(),
-  "source": zod.string().describe('Which provider found the product (upcitemdb, openfoodfacts, openbeautyfacts, barcode.monster, not_found)'),
+  "source": zod.string().describe('Which provider found the product (upcitemdb, openfoodfacts, openbeautyfacts, barcode.monster, manual, not_found, turkish_no_data)'),
+  "hint": zod.string().nullish().describe('Optional hint for the client. \"turkish_product\" means the barcode has a Turkish GS1 prefix (869) and no international database covers it — ask the user to enter the product name manually.\n'),
   "product": zod.union([zod.object({
   "name": zod.string().describe('Raw product name from barcode provider'),
   "normalizedName": zod.string().describe('Cleaned, title-cased product name'),

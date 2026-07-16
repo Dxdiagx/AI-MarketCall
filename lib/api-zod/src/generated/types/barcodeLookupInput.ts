@@ -13,4 +13,9 @@ export interface BarcodeLookupInput {
      * @maxLength 25
      */
   barcode: string;
+  /**
+     * Optional product name override. When provided, skips external barcode lookup and uses this name directly for market intelligence (useful for Turkish products with 869 prefix not covered by international databases).
+     * @nullable
+     */
+  productName?: string | null;
 }
