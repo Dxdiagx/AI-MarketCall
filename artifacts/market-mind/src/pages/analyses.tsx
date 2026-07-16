@@ -7,6 +7,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { RadialScore } from "@/components/radial-score";
 import { VerdictBadge } from "@/components/verdict-badge";
 import { PlatformIcon } from "@/components/platform-icon";
@@ -17,6 +21,7 @@ import { tr } from "date-fns/locale";
 export default function AnalysesList() {
   const [page, setPage] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
+  const [deleteId, setDeleteId] = useState<number | null>(null);
   const limit = 20;
   
   const { data, isLoading } = useListAnalyses({ limit, offset: page * limit }, {
@@ -29,13 +34,18 @@ export default function AnalysesList() {
   const handleDelete = (id: number, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (confirm("Bu analizi silmek istiyor musunuz?")) {
-      deleteMut.mutate({ analysisId: id }, {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getListAnalysesQueryKey({ limit, offset: page * limit }) });
-        }
-      });
-    }
+    setDeleteId(id);
+  };
+
+  const confirmDelete = () => {
+    if (deleteId === null) return;
+    deleteMut.mutate({ analysisId: deleteId }, {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getListAnalysesQueryKey({ limit, offset: page * limit }) });
+        setDeleteId(null);
+      },
+      onError: () => setDeleteId(null),
+    });
   };
 
   const filteredItems = data?.items.filter(item => 
@@ -173,6 +183,27 @@ export default function AnalysesList() {
           </div>
         )}
       </Card>
+
+      {/* Delete confirmation dialog */}
+      <AlertDialog open={deleteId !== null} onOpenChange={(open) => { if (!open) setDeleteId(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Analizi sil</AlertDialogTitle>
+            <AlertDialogDescription>
+              Bu analiz kalıcı olarak silinecek. Bu işlem geri alınamaz.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>İptal</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleteMut.isPending ? "Siliniyor…" : "Evet, Sil"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

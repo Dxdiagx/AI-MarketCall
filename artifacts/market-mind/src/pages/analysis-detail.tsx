@@ -18,7 +18,8 @@ import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from "recharts";
 
-// Generate 30 days of mock price history based on current avg price
+// Generate 30 days of deterministic mock price history based on avg price + seed
+// Uses Math.sin-based pseudo-random so re-renders always produce the same chart
 function mockPriceHistory(basePrice: number, seed: number) {
   const days = 30;
   const out: { date: string; fiyat: number }[] = [];
@@ -26,7 +27,9 @@ function mockPriceHistory(basePrice: number, seed: number) {
   for (let i = days; i >= 0; i--) {
     const d = new Date();
     d.setDate(d.getDate() - i);
-    price = Math.round((price * (0.97 + Math.random() * 0.06)) * 100) / 100;
+    // Deterministic pseudo-random: no Math.random() to avoid flickering on re-render
+    const r = Math.abs(Math.sin(seed * 0.31 + i * 1.73 + 42.3));
+    price = Math.round((price * (0.97 + r * 0.06)) * 100) / 100;
     out.push({
       date: d.toLocaleDateString("tr-TR", { day: "2-digit", month: "short" }),
       fiyat: Math.round(price * 100) / 100,

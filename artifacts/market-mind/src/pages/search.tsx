@@ -30,8 +30,9 @@ import {
   Package,
   AlertCircle,
   PlusCircle,
-  Globe,
   Zap,
+  BarChart3,
+  BrainCircuit,
 } from "lucide-react";
 import { BrowserMultiFormatReader } from "@zxing/browser";
 import type { Product } from "@workspace/api-client-react";
@@ -223,27 +224,18 @@ export default function SearchPage() {
   // ── Barcode lookup loading state ───────────────────────────────────────────
   if (lookingUpBarcode) {
     return (
-      <div className="max-w-2xl mx-auto py-16 flex flex-col items-center gap-6 animate-in fade-in duration-300">
+      <div className="max-w-2xl mx-auto py-24 flex flex-col items-center gap-6 animate-in fade-in duration-300">
         <div className="relative">
           <div className="w-20 h-20 rounded-2xl bg-primary/10 flex items-center justify-center">
-            <Globe className="h-10 w-10 text-primary animate-pulse" />
+            <ScanBarcode className="h-9 w-9 text-primary" />
           </div>
           <div className="absolute -right-1 -bottom-1 w-7 h-7 rounded-full bg-background flex items-center justify-center border border-border">
             <Loader2 className="h-4 w-4 animate-spin text-primary" />
           </div>
         </div>
-        <div className="text-center space-y-2">
-          <p className="text-lg font-bold text-foreground">İnternet Sorgulanıyor</p>
-          <p className="text-sm text-muted-foreground font-mono">{scannedBarcode}</p>
-          <div className="flex flex-col items-center gap-1 mt-2">
-            {["UPCitemDB", "Open Food Facts", "Open Beauty Facts", "Barcode Monster"].map((src, i) => (
-              <div key={src} className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Zap className="h-3 w-3 text-primary" />
-                <span>{src}</span>
-                <span className="animate-pulse" style={{ animationDelay: `${i * 200}ms` }}>...</span>
-              </div>
-            ))}
-          </div>
+        <div className="text-center space-y-1.5">
+          <p className="text-lg font-bold text-foreground">Analiz ediliyor...</p>
+          <p className="text-sm text-muted-foreground font-mono tracking-wider">{scannedBarcode}</p>
         </div>
       </div>
     );
@@ -394,93 +386,95 @@ export default function SearchPage() {
       </Dialog>
 
       {/* Hero */}
-      <div className="text-center space-y-3 py-6 md:py-8">
-        <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-primary">
+      <div className="text-center pt-6 pb-4 md:pt-10 md:pb-6">
+        <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-primary mb-2">
           Ürün Ara &amp; Analiz Et
         </h1>
-        <p className="text-muted-foreground max-w-2xl mx-auto text-sm md:text-base">
-          Barkod okutun — sistem internette canlı arama yaparak ürünü otomatik bulur ve
-          Türkiye'deki 5 pazaryerini analiz eder.
+        <p className="text-muted-foreground text-sm">
+          Barkod okutun veya ürün adı yazın — pazar analizi saniyeler içinde hazır.
         </p>
       </div>
 
-      {/* Search + action row */}
-      <div className="flex flex-col gap-3">
-        <form onSubmit={handleSearch} className="flex gap-2">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-3 h-5 w-5 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Ürün adı, model veya barkod numarası..."
-              className="pl-10 h-12 text-base bg-background/50 border-primary/30 focus-visible:ring-primary"
-            />
-          </div>
-          <Button
-            type="submit"
-            size="lg"
-            className="h-12 px-6 font-bold shrink-0"
-            disabled={searchMut.isPending}
-          >
-            {searchMut.isPending ? (
-              <Loader2 className="h-5 w-5 animate-spin" />
-            ) : (
-              <Search className="h-5 w-5" />
-            )}
-          </Button>
-        </form>
-
-        {/* Barcode action buttons */}
-        <div className="grid grid-cols-2 gap-3">
-          <Button
-            variant="outline"
-            className="h-16 flex-col gap-1.5 border-dashed border-2 hover:border-primary/60 hover:bg-primary/5 text-sm font-medium relative overflow-hidden group"
-            onClick={() => setScannerOpen(true)}
-          >
-            <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-            <ScanBarcode className="h-6 w-6 text-primary" />
-            <span>Barkod Tara</span>
-            <span className="absolute bottom-1 text-[9px] text-muted-foreground/60 font-mono tracking-wider">CANLI İNTERNET SORGUSU</span>
-          </Button>
-
-          <Button
-            variant="outline"
-            className="h-16 flex-col gap-1.5 border-dashed border-2 hover:border-primary/60 hover:bg-primary/5 text-sm font-medium relative overflow-hidden group"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={imageLoading}
-          >
-            <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-            {imageLoading ? (
-              <>
-                <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                <span>Taranıyor...</span>
-              </>
-            ) : (
-              <>
-                <ImagePlus className="h-6 w-6 text-primary" />
-                <span>Görsel Yükle</span>
-                <span className="absolute bottom-1 text-[9px] text-muted-foreground/60 font-mono tracking-wider">BARKOD OKUMA</span>
-              </>
-            )}
-          </Button>
+      {/* Search box */}
+      <form onSubmit={handleSearch} className="flex gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Ürün adı, model veya barkod numarası..."
+            className="pl-11 h-12 text-base bg-card/60 border-border/60 focus-visible:border-primary/60 focus-visible:ring-0 focus-visible:ring-offset-0"
+          />
         </div>
+        <Button
+          type="submit"
+          size="lg"
+          className="h-12 px-5 font-semibold shrink-0"
+          disabled={searchMut.isPending}
+        >
+          {searchMut.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Search className="h-5 w-5" />}
+        </Button>
+      </form>
 
-        {imageError && (
-          <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 rounded-lg px-4 py-2.5 border border-destructive/20">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            {imageError}
+      {/* Barcode action buttons */}
+      <div className="grid grid-cols-2 gap-3">
+        <button
+          type="button"
+          onClick={() => setScannerOpen(true)}
+          className="group flex items-center gap-3 px-4 py-3.5 rounded-xl border border-border/50 bg-card/40 hover:border-primary/40 hover:bg-primary/5 transition-all text-left"
+        >
+          <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/20 transition-colors">
+            <ScanBarcode className="h-5 w-5 text-primary" />
           </div>
-        )}
+          <div>
+            <p className="text-sm font-semibold text-foreground">Barkod Tara</p>
+            <p className="text-xs text-muted-foreground">Kamera ile okut</p>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={imageLoading}
+          className="group flex items-center gap-3 px-4 py-3.5 rounded-xl border border-border/50 bg-card/40 hover:border-primary/40 hover:bg-primary/5 transition-all text-left disabled:opacity-50 disabled:pointer-events-none"
+        >
+          <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/20 transition-colors">
+            {imageLoading ? <Loader2 className="h-5 w-5 text-primary animate-spin" /> : <ImagePlus className="h-5 w-5 text-primary" />}
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-foreground">{imageLoading ? "Okunuyor..." : "Görselden Oku"}</p>
+            <p className="text-xs text-muted-foreground">Fotoğraf yükle</p>
+          </div>
+        </button>
       </div>
 
-      {/* Info banner */}
-      <div className="flex items-center gap-3 px-4 py-3 rounded-lg bg-primary/5 border border-primary/15 text-xs text-muted-foreground">
-        <Globe className="h-4 w-4 text-primary shrink-0" />
-        <span>
-          Barkod tarama internette canlı sorgu yapar: UPCitemDB, Open Food Facts, Open Beauty Facts.
-          Veritabanında kayıt gerekmez — herhangi bir ürünü bulur.
-        </span>
-      </div>
+      {imageError && (
+        <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 rounded-lg px-4 py-2.5 border border-destructive/20">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          {imageError}
+        </div>
+      )}
+
+      {/* Feature highlights — shown only when no search results yet */}
+      {!hasResults && !searchMut.isPending && (
+        <div className="grid grid-cols-3 gap-3 pt-2">
+          {[
+            { icon: BarChart3, title: "Pazar Analizi", desc: "Trendyol, Hepsiburada, Amazon ve daha fazlası" },
+            { icon: BrainCircuit, title: "AI Skoru", desc: "Yapay zeka destekli karlılık kararı" },
+            { icon: Zap, title: "Anlık Sonuç", desc: "Barkod okutun, analiz hazır" },
+          ].map(({ icon: Icon, title, desc }) => (
+            <div key={title} className="flex flex-col items-center text-center gap-2 px-3 py-4 rounded-xl bg-card/30 border border-border/30">
+              <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                <Icon className="h-4 w-4 text-primary" />
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-foreground">{title}</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5 leading-tight">{desc}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Text search results */}
       {searchMut.isPending && (

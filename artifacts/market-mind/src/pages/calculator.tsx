@@ -33,6 +33,9 @@ interface CostForm {
   targetPlatformId: string;
 }
 
+const TAX_RATE = 0.18;   // KDV %18
+const TARGET_MARGIN = 0.25; // %25 net marj hedefi (backend ile aynı)
+
 interface CalcResult {
   totalCost: number;
   breakEvenPrice: number;
@@ -42,26 +45,44 @@ interface CalcResult {
   roi: number;
   commissionAmount: number;
   commissionRate: number;
+  taxReserve: number;
 }
 
+// Formula aligned with backend profitEngine.ts:
+// price * (1 - commission/100 - taxRate - targetMargin) = totalCost
+// → price = totalCost / (1 - commission/100 - taxRate - targetMargin)
 function calcProfit(form: CostForm, commissionRate: number): CalcResult {
+  const r2 = (n: number) => Math.round(n * 100) / 100;
   const totalCost = form.purchasePrice + form.shippingCost + form.packagingCost + form.otherCosts;
-  const commissionFactor = 1 - commissionRate / 100;
-  const breakEvenPrice = totalCost / commissionFactor;
-  const suggestedSellingPrice = Math.round(breakEvenPrice * 1.25 * 100) / 100;
+
+  const divisor = 1 - commissionRate / 100 - TAX_RATE - TARGET_MARGIN;
+  const suggestedSellingPrice = divisor > 0.05
+    ? Math.ceil((totalCost / divisor) / 5) * 5   // round up to nearest 5 TRY
+    : Math.ceil(totalCost * 2.5 / 5) * 5;
+
   const commissionAmount = suggestedSellingPrice * (commissionRate / 100);
-  const estimatedNetProfit = suggestedSellingPrice - commissionAmount - totalCost;
-  const profitMarginPercent = Math.round((estimatedNetProfit / suggestedSellingPrice) * 1000) / 10;
-  const roi = totalCost > 0 ? Math.round((estimatedNetProfit / totalCost) * 1000) / 10 : 0;
+  const taxReserve = suggestedSellingPrice * TAX_RATE;
+  const estimatedNetProfit = suggestedSellingPrice - totalCost - commissionAmount - taxReserve;
+
+  // Break-even = price where net earnings = 0 (no target margin)
+  const beDivisor = 1 - commissionRate / 100 - TAX_RATE;
+  const breakEvenPrice = beDivisor > 0.01 ? totalCost / beDivisor : totalCost * 2;
+
+  const profitMarginPercent = suggestedSellingPrice > 0
+    ? r2((estimatedNetProfit / suggestedSellingPrice) * 100)
+    : 0;
+  const roi = totalCost > 0 ? r2((estimatedNetProfit / totalCost) * 100) : 0;
+
   return {
-    totalCost: Math.round(totalCost * 100) / 100,
-    breakEvenPrice: Math.round(breakEvenPrice * 100) / 100,
+    totalCost: r2(totalCost),
+    breakEvenPrice: r2(breakEvenPrice),
     suggestedSellingPrice,
-    estimatedNetProfit: Math.round(estimatedNetProfit * 100) / 100,
+    estimatedNetProfit: r2(estimatedNetProfit),
     profitMarginPercent,
     roi,
-    commissionAmount: Math.round(commissionAmount * 100) / 100,
+    commissionAmount: r2(commissionAmount),
     commissionRate,
+    taxReserve: r2(taxReserve),
   };
 }
 
@@ -230,11 +251,13 @@ export default function CalculatorPage() {
             <CardContent className="p-6 space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 {[
-                  { label: "Toplam Maliyet", value: `${result.totalCost.toFixed(2)} TL`, sub: "" },
-                  { label: "Platform Komisyonu", value: `${result.commissionAmount.toFixed(2)} TL`, sub: `%${result.commissionRate}` },
+                  { label: "Toplam Maliyet", value: `${result.totalCost.toFixed(2)} TL`, sub: "Alış + kargo + ambalaj" },
+                  { label: "Platform Komisyonu", value: `${result.commissionAmount.toFixed(2)} TL`, sub: `%${result.commissionRate} oran` },
+                  { label: "KDV Karşılığı", value: `${result.taxReserve.toFixed(2)} TL`, sub: "%18 KDV rezervi" },
                   { label: "Başabaş Fiyatı", value: `${result.breakEvenPrice.toFixed(2)} TL`, sub: "Bu fiyatın altında zarar" },
-                  { label: "Tavsiye Edilen Satış", value: `${result.suggestedSellingPrice.toFixed(2)} TL`, sub: "+%25 marj hedefi", highlight: true },
+                  { label: "Tavsiye Edilen Satış", value: `${result.suggestedSellingPrice.toFixed(2)} TL`, sub: "%25 net marj hedefi", highlight: true },
                   { label: "Net Kâr / Ürün", value: `${result.estimatedNetProfit.toFixed(2)} TL`, sub: "" },
+                  { label: "Kar Marjı", value: `%${result.profitMarginPercent.toFixed(1)}`, sub: "Satış fiyatı üzerinden" },
                   { label: "ROI", value: `%${result.roi.toFixed(1)}`, sub: "Yatırım geri dönüşü" },
                 ].map(({ label, value, sub, highlight }) => (
                   <div key={label} className={cn("p-3 rounded-lg", highlight ? "bg-primary/10 border border-primary/20" : "bg-muted/20")}>

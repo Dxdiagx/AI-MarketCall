@@ -10,12 +10,14 @@ import { PlatformIcon } from "@/components/platform-icon";
 import { ListOrdered, Loader2, Search, ArrowRight } from "lucide-react";
 import { format } from "date-fns";
 import { tr } from "date-fns/locale";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Compare() {
   const [, setLocation] = useLocation();
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [title, setTitle] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  const { toast } = useToast();
 
   const { data: recent, isLoading } = useGetRecentAnalyses(
     { limit: 50 }, 
@@ -30,7 +32,7 @@ export default function Compare() {
       next.delete(id);
     } else {
       if (next.size >= 20) {
-        alert("En fazla 20 analiz aynı anda karşılaştırılabilir.");
+        toast({ title: "Limit aşıldı", description: "En fazla 20 analiz aynı anda karşılaştırılabilir.", variant: "destructive" });
         return;
       }
       next.add(id);

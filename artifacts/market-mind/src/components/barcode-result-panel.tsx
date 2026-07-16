@@ -302,7 +302,6 @@ function FullResultPanel({
             <CardTitle className="text-sm flex items-center gap-2">
               <BarChart3 className="h-4 w-4 text-primary" />
               Platform Fiyat Karşılaştırması
-              <span className="text-xs font-normal text-muted-foreground ml-1">— 5 pazaryeri</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="px-0 pb-0">
