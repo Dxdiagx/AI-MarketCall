@@ -242,7 +242,7 @@ export default function AnalysesList() {
                     }
                     onCheckedChange={toggleAll}
                     aria-label="Tümünü seç"
-                    className="border-border/60"
+                    className="border-2 border-muted-foreground/50 data-[state=checked]:border-primary"
                   />
                 </TableHead>
                 <TableHead className="w-[52px]">Skor</TableHead>
@@ -298,7 +298,7 @@ export default function AnalysesList() {
                           checked={isSelected}
                           onCheckedChange={() => toggleOne(item.id)}
                           aria-label="Seç"
-                          className="border-border/60"
+                          className="border-2 border-muted-foreground/50 data-[state=checked]:border-primary"
                         />
                       </TableCell>
 
