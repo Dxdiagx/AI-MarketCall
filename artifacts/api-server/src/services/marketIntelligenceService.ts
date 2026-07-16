@@ -435,24 +435,36 @@ export function analyzeMarket(product: {
     (a, b) => b[1] - a[1]
   )[0][0];
 
-  // Profit analysis using Trendyol commission (12%)
+  // Market-aligned pricing: use Trendyol average as the baseline (realistic, achievable)
+  // instead of a cost-plus formula that can far exceed what the market will bear.
   const trendyolAvg = platforms.find((p) => p.slug === "trendyol")?.avgPrice ?? globalAvg;
-  const profitResult = calculateProfit({
-    purchasePrice: estimatedPurchasePrice,
-    shippingCost: cat === "food" || cat === "beauty" ? 0 : 30,
-    packagingCost: 10,
-    otherCosts: 0,
-    commissionRate: 12,
-  });
+  const DEFAULT_COMMISSION = 12; // Trendyol default %
+  const DEFAULT_TAX = 0.18;      // KDV %18
+  const shippingFee = (cat === "food" || cat === "beauty") ? 0 : 30; // TRY
 
-  // AI score
+  // Suggested price = Trendyol market average rounded up to nearest 5 TRY
+  const suggestedSellingPrice = Math.ceil(trendyolAvg / 5) * 5;
+
+  // Calculate actual profit/margin at that market price
+  const commissionAtPrice = suggestedSellingPrice * (DEFAULT_COMMISSION / 100);
+  const taxAtPrice = suggestedSellingPrice * DEFAULT_TAX;
+  const netAtPrice =
+    suggestedSellingPrice - estimatedPurchasePrice - shippingFee - commissionAtPrice - taxAtPrice;
+  const estimatedProfitMarginPercent = r2(
+    suggestedSellingPrice > 0 ? (netAtPrice / suggestedSellingPrice) * 100 : 0
+  );
+  const estimatedRoi = r2(
+    estimatedPurchasePrice > 0 ? (netAtPrice / estimatedPurchasePrice) * 100 : 0
+  );
+
+  // AI score based on real market margin (not an artificial target)
   const aiResult = computeAIScore({
-    profitMarginPercent: profitResult.profitMarginPercent,
-    roi: profitResult.roi,
+    profitMarginPercent: estimatedProfitMarginPercent,
+    roi: estimatedRoi,
     sellerCount: platforms.find((p) => p.slug === "trendyol")?.sellerCount,
     competitionLevel: platforms.find((p) => p.slug === "trendyol")?.competitionLevel,
     avgMarketPrice: trendyolAvg,
-    suggestedSellingPrice: profitResult.suggestedSellingPrice,
+    suggestedSellingPrice,
   });
 
   return {
@@ -466,8 +478,8 @@ export function analyzeMarket(product: {
     aiVerdict: aiResult.verdict,
     aiVerdictLabel: aiResult.verdictLabel,
     aiReasons: aiResult.reasons,
-    suggestedSellingPrice: profitResult.suggestedSellingPrice,
-    estimatedProfitMarginPercent: profitResult.profitMarginPercent,
-    estimatedRoi: profitResult.roi,
+    suggestedSellingPrice,
+    estimatedProfitMarginPercent,
+    estimatedRoi,
   };
 }

@@ -14,9 +14,29 @@ import {
 import { RadialScore } from "@/components/radial-score";
 import { VerdictBadge } from "@/components/verdict-badge";
 import { PlatformIcon } from "@/components/platform-icon";
-import { Search, ChevronRight, FileSpreadsheet, Trash2 } from "lucide-react";
+import { Search, ChevronRight, FileSpreadsheet, Trash2, Download } from "lucide-react";
 import { format } from "date-fns";
 import { tr } from "date-fns/locale";
+
+function downloadCSV(items: Array<{ productName: string; targetPlatformName: string; aiScore?: number | null; verdict?: string | null; profitMarginPercent?: number | null; createdAt: string }>) {
+  const BOM = "\uFEFF"; // UTF-8 BOM for Excel
+  const header = "Ürün,Platform,AI Skoru,Karar,Kâr Marjı (%),Tarih\n";
+  const rows = items.map(item => [
+    `"${(item.productName ?? "").replace(/"/g, '""')}"`,
+    item.targetPlatformName,
+    item.aiScore ?? "",
+    item.verdict ?? "",
+    item.profitMarginPercent?.toFixed(1) ?? "",
+    format(new Date(item.createdAt), "dd.MM.yyyy", { locale: tr }),
+  ].join(",")).join("\n");
+  const blob = new Blob([BOM + header + rows], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `marketmind-analizler-${format(new Date(), "yyyy-MM-dd")}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 export default function AnalysesList() {
   const [page, setPage] = useState(0);
@@ -63,14 +83,26 @@ export default function AnalysesList() {
           </h1>
           <p className="text-muted-foreground mt-1">Tüm geçmiş ürün analizleri ve pazar değerlendirmeleri.</p>
         </div>
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input 
-            placeholder="Arşivde ara..." 
-            className="pl-9 bg-card/50"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
+        <div className="flex items-center gap-2">
+          <div className="relative w-full sm:w-64">
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input 
+              placeholder="Arşivde ara..." 
+              className="pl-9 bg-card/50"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+          {data && data.items.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="shrink-0 border-border/60 hover:border-primary/50"
+              onClick={() => downloadCSV(data.items)}
+            >
+              <Download className="h-4 w-4 mr-1.5" /> CSV
+            </Button>
+          )}
         </div>
       </div>
 

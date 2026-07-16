@@ -33,6 +33,8 @@ import {
   Zap,
   BarChart3,
   BrainCircuit,
+  Clock,
+  X,
 } from "lucide-react";
 import { BrowserMultiFormatReader } from "@zxing/browser";
 import type { Product } from "@workspace/api-client-react";
@@ -90,6 +92,29 @@ interface NewProductForm {
   description: string;
 }
 
+const RECENT_KEY = "mm-recent-barcodes-v1";
+const MAX_RECENT = 5;
+
+interface RecentBarcode {
+  barcode: string;
+  name: string;
+  ts: number;
+}
+
+function readRecent(): RecentBarcode[] {
+  try {
+    return JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]");
+  } catch {
+    return [];
+  }
+}
+
+function saveRecent(barcode: string, name: string) {
+  const existing = readRecent().filter((r) => r.barcode !== barcode);
+  const updated: RecentBarcode[] = [{ barcode, name, ts: Date.now() }, ...existing].slice(0, MAX_RECENT);
+  localStorage.setItem(RECENT_KEY, JSON.stringify(updated));
+}
+
 export default function SearchPage() {
   const [, setLocation] = useLocation();
   const [query, setQuery] = useState("");
@@ -97,6 +122,7 @@ export default function SearchPage() {
   const [imageLoading, setImageLoading] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
+  const [recentBarcodes, setRecentBarcodes] = useState<RecentBarcode[]>(() => readRecent());
   const [newProduct, setNewProduct] = useState<NewProductForm>({
     name: "",
     brand: "",
@@ -128,6 +154,11 @@ export default function SearchPage() {
         onSuccess: (result) => {
           setBarcodeResult(result);
           setLookingUpBarcode(false);
+          // Save to recent barcode history if found
+          if (result.found && result.product) {
+            saveRecent(barcode, result.product.normalizedName ?? result.product.name);
+            setRecentBarcodes(readRecent());
+          }
         },
         onError: () => {
           setLookingUpBarcode(false);
@@ -452,6 +483,42 @@ export default function SearchPage() {
         <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 rounded-lg px-4 py-2.5 border border-destructive/20">
           <AlertCircle className="h-4 w-4 shrink-0" />
           {imageError}
+        </div>
+      )}
+
+      {/* Recent barcode history */}
+      {recentBarcodes.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Clock className="h-3.5 w-3.5" />
+              <span>Son sorgular</span>
+            </div>
+            <button
+              onClick={() => {
+                localStorage.removeItem(RECENT_KEY);
+                setRecentBarcodes([]);
+              }}
+              className="flex items-center gap-1 text-[10px] text-muted-foreground/60 hover:text-muted-foreground transition-colors"
+            >
+              <X className="h-3 w-3" /> Temizle
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {recentBarcodes.map((r) => (
+              <button
+                key={r.barcode}
+                onClick={() => handleBarcodeDetected(r.barcode)}
+                className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-border/50 bg-card/40 hover:border-primary/40 hover:bg-primary/5 transition-all text-left group"
+              >
+                <ScanBarcode className="h-3.5 w-3.5 text-muted-foreground/60 group-hover:text-primary shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-xs font-medium line-clamp-1">{r.name}</p>
+                  <p className="text-[10px] text-muted-foreground font-mono">{r.barcode}</p>
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
       )}
 

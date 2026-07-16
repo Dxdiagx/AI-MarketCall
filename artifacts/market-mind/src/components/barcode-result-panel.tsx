@@ -26,11 +26,13 @@ import {
   Info,
   Globe,
   AlertCircle,
+  AlertTriangle,
   BrainCircuit,
   Pencil,
   Loader2,
   Flag,
   CheckCircle2,
+  Calculator,
 } from "lucide-react";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -172,6 +174,173 @@ function NotFoundPanel({ onReset }: { onReset: () => void }) {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+// ─── Interactive Price Simulator ─────────────────────────────────────────────
+
+function PriceSimulator({
+  marketAnalysis,
+}: {
+  marketAnalysis: NonNullable<BarcodeLookupResult["marketAnalysis"]>;
+}) {
+  const COMMISSION = 12; // Trendyol default %
+  const TAX = 0.18;      // KDV
+  const SHIPPING = 30;   // TRY
+
+  const [sellingPrice, setSellingPrice] = useState(marketAnalysis.suggestedSellingPrice);
+
+  // Real-time profit calculation
+  const commission = sellingPrice * (COMMISSION / 100);
+  const tax = sellingPrice * TAX;
+  const netEarnings = sellingPrice - marketAnalysis.estimatedPurchasePrice - SHIPPING - commission - tax;
+  const margin = sellingPrice > 0 ? (netEarnings / sellingPrice) * 100 : 0;
+  const roi = marketAnalysis.estimatedPurchasePrice > 0
+    ? (netEarnings / marketAnalysis.estimatedPurchasePrice) * 100
+    : 0;
+
+  // Minimum selling price for 20% net margin
+  const totalCost = marketAnalysis.estimatedPurchasePrice + SHIPPING;
+  const minFor20PctDivisor = 1 - COMMISSION / 100 - TAX - 0.20;
+  const minFor20Pct = minFor20PctDivisor > 0.05
+    ? Math.ceil((totalCost / minFor20PctDivisor) / 5) * 5
+    : Math.ceil(totalCost * 3 / 5) * 5;
+
+  const rangeMin = Math.max(5, Math.floor(marketAnalysis.globalMin * 0.7 / 5) * 5);
+  const rangeMax = Math.ceil(marketAnalysis.globalMax * 1.6 / 5) * 5;
+
+  const marginColor =
+    margin >= 20 ? "text-emerald-400" : margin >= 10 ? "text-amber-400" : "text-red-400";
+  const cardBg =
+    margin >= 20
+      ? "bg-emerald-500/5 border-emerald-500/20"
+      : margin >= 10
+      ? "bg-amber-500/5 border-amber-500/20"
+      : "bg-red-500/5 border-red-500/20";
+  const isPriceAboveMarket = sellingPrice > marketAnalysis.globalMax * 1.1;
+
+  const quickPrices = [
+    { label: "En düşük", value: Math.ceil(marketAnalysis.globalMin / 5) * 5 },
+    { label: "Ortalama", value: Math.ceil(marketAnalysis.globalAvg / 5) * 5 },
+    { label: "%20 min", value: minFor20Pct },
+  ];
+
+  return (
+    <Card className={cn("border", cardBg)}>
+      <CardContent className="p-4 space-y-4">
+        {/* Header */}
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div className="flex items-center gap-2">
+            <Calculator className="h-4 w-4 text-primary" />
+            <span className="text-sm font-semibold">Satış Fiyatı Simülasyonu</span>
+          </div>
+          <span className="text-xs text-muted-foreground font-mono">
+            Piyasa: {fmt(marketAnalysis.globalMin)}₺ – {fmt(marketAnalysis.globalMax)}₺
+          </span>
+        </div>
+
+        {/* Slider + input */}
+        <div className="space-y-2.5">
+          <div className="flex items-center gap-3">
+            <input
+              type="range"
+              min={rangeMin}
+              max={rangeMax}
+              step={5}
+              value={Math.min(Math.max(sellingPrice, rangeMin), rangeMax)}
+              onChange={(e) => setSellingPrice(Number(e.target.value))}
+              className="flex-1 h-1.5 rounded-full accent-primary cursor-pointer"
+            />
+            <div className="flex items-center gap-1 shrink-0">
+              <Input
+                type="number"
+                min={1}
+                step={5}
+                value={sellingPrice}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  if (v > 0) setSellingPrice(v);
+                }}
+                className="w-24 text-right font-mono font-bold bg-background/60 h-9"
+              />
+              <span className="text-sm font-bold text-muted-foreground">₺</span>
+            </div>
+          </div>
+
+          {/* Quick-set buttons */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[10px] text-muted-foreground shrink-0 uppercase tracking-wider">Hızlı:</span>
+            {quickPrices.map(({ label, value }) => (
+              <button
+                key={label}
+                onClick={() => setSellingPrice(value)}
+                className={cn(
+                  "text-[10px] px-2 py-1 rounded border transition-colors font-mono",
+                  sellingPrice === value
+                    ? "border-primary/60 bg-primary/10 text-primary"
+                    : "border-border/50 hover:border-primary/30 text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {label}: {fmt(value)}₺
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Results */}
+        <div className="grid grid-cols-3 gap-3 pt-3 border-t border-border/40">
+          <div className="text-center">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Kâr Marjı</p>
+            <p className={cn("text-xl font-bold font-mono", marginColor)}>%{margin.toFixed(1)}</p>
+          </div>
+          <div className="text-center">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Net Kazanç</p>
+            <p className={cn("text-xl font-bold font-mono", netEarnings > 0 ? "text-emerald-400" : "text-red-400")}>
+              {netEarnings > 0 ? "+" : ""}{fmt(netEarnings)}₺
+            </p>
+          </div>
+          <div className="text-center">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">ROI</p>
+            <p className={cn("text-xl font-bold font-mono", roi > 0 ? "text-blue-400" : "text-red-400")}>
+              %{roi.toFixed(1)}
+            </p>
+          </div>
+        </div>
+
+        {/* Contextual warnings */}
+        {isPriceAboveMarket && (
+          <div className="flex items-center gap-2 text-xs text-orange-400 bg-orange-500/5 rounded-lg px-3 py-2 border border-orange-500/20">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+            Rakip fiyatlarının çok üzerinde — satış zorlaşabilir.
+          </div>
+        )}
+        {netEarnings <= 0 && (
+          <div className="flex items-center gap-2 text-xs text-red-400 bg-red-500/5 rounded-lg px-3 py-2 border border-red-500/20">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+            Bu fiyata satış zarar ettiriyor. Fiyatı artırın ya da tedarik maliyetini düşürün.
+          </div>
+        )}
+        {netEarnings > 0 && margin < 20 && sellingPrice < minFor20Pct && (
+          <div className="flex items-start gap-2 text-xs text-muted-foreground bg-muted/20 rounded-lg px-3 py-2 border border-border/40">
+            <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-400" />
+            <span>
+              %20 net kâr için en az{" "}
+              <button
+                onClick={() => setSellingPrice(minFor20Pct)}
+                className="text-primary font-bold underline underline-offset-2 hover:no-underline"
+              >
+                {fmt(minFor20Pct)}₺
+              </button>{" "}
+              gerekli.
+            </span>
+          </div>
+        )}
+
+        <p className="text-[10px] text-muted-foreground text-center">
+          Trendyol %{COMMISSION} komisyon + KDV %{TAX * 100} + {SHIPPING}₺ kargo dahil
+        </p>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -432,21 +601,8 @@ function FullResultPanel({
         </div>
       )}
 
-      {/* Profit suggestion */}
-      {marketAnalysis && (
-        <Card className="bg-primary/5 border-primary/20">
-          <CardContent className="p-4 flex items-start gap-3">
-            <Info className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-            <p className="text-sm text-foreground">
-              Önerilen Satış Fiyatı:{" "}
-              <span className="text-primary font-bold font-mono">{fmt(marketAnalysis.suggestedSellingPrice)}₺</span>
-              <span className="text-muted-foreground font-normal ml-2 text-xs">
-                (Trendyol %12 komisyon dahil, hedef %25 marj)
-              </span>
-            </p>
-          </CardContent>
-        </Card>
-      )}
+      {/* Interactive Price Simulator */}
+      {marketAnalysis && <PriceSimulator marketAnalysis={marketAnalysis} />}
 
       {/* CTAs */}
       <div className="flex flex-col sm:flex-row gap-3">
