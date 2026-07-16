@@ -1,6 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/auth-context";
+import { useTheme } from "@/components/theme-provider";
 import {
   LayoutDashboard,
   Search,
@@ -15,6 +16,8 @@ import {
   LogIn,
   ChevronRight,
   Crown,
+  Sun,
+  Moon,
 } from "lucide-react";
 
 // Desktop sidebar — all routes, grouped
@@ -57,6 +60,9 @@ const MOBILE_NAV = [
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const { user, loading } = useAuth();
+  const { theme, setTheme } = useTheme();
+  const isDark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const toggleTheme = () => setTheme(isDark ? "light" : "dark");
 
   const isActive = (href: string) =>
     href === "/" ? location === "/" : location.startsWith(href);
@@ -103,6 +109,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </div>
           ))}
         </nav>
+
+        {/* Theme toggle */}
+        <div className="px-3 pt-2">
+          <button
+            onClick={toggleTheme}
+            className="flex items-center gap-3 w-full rounded-md px-3 py-2 text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground transition-colors"
+          >
+            {isDark ? <Sun className="h-4 w-4 shrink-0" /> : <Moon className="h-4 w-4 shrink-0" />}
+            {isDark ? "Açık Tema" : "Koyu Tema"}
+          </button>
+        </div>
 
         {/* User section */}
         <div className="p-3 border-t border-border">
@@ -154,16 +171,25 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <LayoutDashboard className="h-5 w-5" />
             MarketMind AI
           </Link>
-          <Link
-            href={user ? "/profile" : "/login"}
-            className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center"
-          >
-            {user ? (
-              <User className="h-4 w-4 text-primary" />
-            ) : (
-              <LogIn className="h-4 w-4 text-primary" />
-            )}
-          </Link>
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={toggleTheme}
+              className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary hover:bg-primary/20 transition-colors"
+              aria-label="Tema değiştir"
+            >
+              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+            <Link
+              href={user ? "/profile" : "/login"}
+              className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center"
+            >
+              {user ? (
+                <User className="h-4 w-4 text-primary" />
+              ) : (
+                <LogIn className="h-4 w-4 text-primary" />
+              )}
+            </Link>
+          </div>
         </header>
 
         {/* Main content */}

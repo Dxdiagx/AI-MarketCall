@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import {
   useListAnalyses,
   getListAnalysesQueryKey,
@@ -61,6 +61,7 @@ function downloadCSV(items: AnalysisSummary[]) {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function AnalysesList() {
+  const [, setLocation] = useLocation();
   const [page, setPage] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
@@ -280,27 +281,24 @@ export default function AnalysesList() {
                   return (
                     <TableRow
                       key={item.id}
+                      onClick={() => setLocation(`/analyses/${item.id}`)}
                       className={cn(
-                        "group border-border/50 transition-colors cursor-pointer relative",
+                        "group border-border/50 transition-colors cursor-pointer",
                         isSelected
                           ? "bg-primary/8 hover:bg-primary/12"
                           : "hover:bg-primary/5"
                       )}
                     >
-                      {/* Checkbox — stops link propagation */}
+                      {/* Checkbox — stops row navigation */}
                       <TableCell
-                        className="pl-4 z-20 relative"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          toggleOne(item.id);
-                        }}
+                        className="pl-4"
+                        onClick={(e) => e.stopPropagation()}
                       >
                         <Checkbox
                           checked={isSelected}
+                          onCheckedChange={() => toggleOne(item.id)}
                           aria-label="Seç"
                           className="border-border/60"
-                          tabIndex={-1}
                         />
                       </TableCell>
 
@@ -315,19 +313,8 @@ export default function AnalysesList() {
                         </div>
                       </TableCell>
 
-                      {/* Product name — full-row link */}
+                      {/* Product name */}
                       <TableCell className="font-medium">
-                        <Link
-                          href={`/analyses/${item.id}`}
-                          className="absolute inset-0 z-10"
-                          onClick={(e) => {
-                            // don't navigate if clicking a checkbox cell
-                            const target = e.target as HTMLElement;
-                            if (target.closest('[data-checkbox-cell]')) e.preventDefault();
-                          }}
-                        >
-                          <span className="sr-only">Detayları Gör</span>
-                        </Link>
                         <span className="line-clamp-1" title={item.productName}>
                           {item.productName}
                         </span>
@@ -348,15 +335,8 @@ export default function AnalysesList() {
 
                       {/* Margin */}
                       <TableCell className="text-right font-mono font-bold hidden sm:table-cell">
-                        {item.profitMarginPercent !== null &&
-                        item.profitMarginPercent !== undefined ? (
-                          <span
-                            className={
-                              item.profitMarginPercent > 0
-                                ? "text-emerald-400"
-                                : "text-red-400"
-                            }
-                          >
+                        {item.profitMarginPercent !== null && item.profitMarginPercent !== undefined ? (
+                          <span className={item.profitMarginPercent > 0 ? "text-emerald-400" : "text-red-400"}>
                             {item.profitMarginPercent > 0 ? "+" : ""}
                             {item.profitMarginPercent.toFixed(1)}%
                           </span>
@@ -370,22 +350,14 @@ export default function AnalysesList() {
                         {format(new Date(item.createdAt), "dd MMM yyyy", { locale: tr })}
                       </TableCell>
 
-                      {/* Actions */}
-                      <TableCell>
-                        <div className="flex items-center justify-end gap-1 z-20 relative">
+                      {/* Actions — stop row navigation */}
+                      <TableCell onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-end gap-1">
                           <Button
                             variant="ghost"
                             size="icon"
-                            className={cn(
-                              "h-8 w-8 text-muted-foreground hover:text-destructive transition-all",
-                              // Always visible on mobile, hover-reveal on desktop
-                              "opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
-                            )}
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              setDeleteId(item.id);
-                            }}
+                            className="h-8 w-8 text-muted-foreground hover:text-destructive opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all"
+                            onClick={() => setDeleteId(item.id)}
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
