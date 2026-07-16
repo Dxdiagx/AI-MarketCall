@@ -169,42 +169,54 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {/* Main content */}
         <main
           className="flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6"
-          style={{ paddingBottom: "calc(5rem + env(safe-area-inset-bottom, 0px))" }}
+          style={{ paddingBottom: "calc(5.5rem + env(safe-area-inset-bottom, 0px))" }}
         >
           <div className="mx-auto max-w-7xl w-full min-w-0">{children}</div>
         </main>
       </div>
 
-      {/* ── Mobile bottom navigation ── */}
-      <nav
-        className="fixed bottom-0 inset-x-0 z-50 border-t border-border bg-sidebar/95 backdrop-blur-sm md:hidden"
-        style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+      {/* ── Mobile bottom navigation — floating island ── */}
+      <div
+        className="fixed inset-x-0 bottom-0 z-50 flex justify-center md:hidden pointer-events-none"
+        style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 10px)", paddingLeft: "16px", paddingRight: "16px" }}
       >
-        <div className="grid grid-cols-5 h-16">
-          {MOBILE_NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "flex flex-col items-center justify-center gap-1 transition-colors touch-manipulation",
-                isActive(item.href)
-                  ? "text-primary"
-                  : "text-sidebar-foreground/45 hover:text-sidebar-foreground/70"
-              )}
-            >
-              <item.icon
-                className={cn(
-                  "h-5 w-5 transition-transform duration-150",
-                  isActive(item.href) && "scale-110"
-                )}
-              />
-              <span className="text-[9px] font-semibold tracking-wide leading-none">
-                {item.label}
-              </span>
-            </Link>
-          ))}
-        </div>
-      </nav>
+        <nav className="pointer-events-auto w-full max-w-sm bg-sidebar/90 backdrop-blur-xl border border-white/8 rounded-2xl shadow-[0_8px_40px_rgba(0,0,0,0.55),0_0_0_1px_rgba(255,255,255,0.04)]">
+          <div className="flex items-center h-[3.75rem] px-2">
+            {MOBILE_NAV.map((item) => {
+              const active = isActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="flex flex-col items-center justify-center gap-[3px] flex-1 py-2 touch-manipulation select-none"
+                >
+                  <div
+                    className={cn(
+                      "flex items-center justify-center w-9 h-7 rounded-xl transition-all duration-200",
+                      active ? "bg-primary/18" : "bg-transparent"
+                    )}
+                  >
+                    <item.icon
+                      className={cn(
+                        "h-[18px] w-[18px] transition-all duration-200",
+                        active ? "text-primary scale-110" : "text-sidebar-foreground/40"
+                      )}
+                    />
+                  </div>
+                  <span
+                    className={cn(
+                      "text-[9px] font-semibold tracking-wide leading-none transition-colors duration-200",
+                      active ? "text-primary" : "text-sidebar-foreground/40"
+                    )}
+                  >
+                    {item.label}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      </div>
     </div>
   );
 }
